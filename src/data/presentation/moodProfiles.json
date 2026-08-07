@@ -1,0 +1,82 @@
+{
+  "title_dusk": {
+    "id": "title_dusk",
+    "hemi": { "color": "#2c1d38", "intensity": 0.6 },
+    "key": { "color": "#fbbf24", "intensity": 1.2, "angle": [20, 45, 30] },
+    "accent": { "color": "#38bdf8", "intensity": 0.5 },
+    "fog": { "color": "#0f0e17", "density": 0.015 },
+    "exposureOffset": 0.0
+  },
+  "hub_dusk": {
+    "id": "hub_dusk",
+    "hemi": { "color": "#3b234a", "intensity": 0.8 },
+    "key": { "color": "#f59e0b", "intensity": 1.5, "angle": [30, 60, 40] },
+    "accent": { "color": "#0284c7", "intensity": 0.6 },
+    "fog": { "color": "#121020", "density": 0.012 },
+    "exposureOffset": 0.05
+  },
+  "hub_night": {
+    "id": "hub_night",
+    "hemi": { "color": "#1e1b4b", "intensity": 0.4 },
+    "key": { "color": "#818cf8", "intensity": 0.8, "angle": [15, 30, 20] },
+    "accent": { "color": "#38bdf8", "intensity": 0.9 },
+    "fog": { "color": "#06060c", "density": 0.018 },
+    "exposureOffset": -0.1
+  },
+  "battle_neutral": {
+    "id": "battle_neutral",
+    "hemi": { "color": "#dbeafe", "intensity": 0.6 },
+    "key": { "color": "#e5b849", "intensity": 1.4, "angle": [5, 12, 8] },
+    "accent": { "color": "#8b5cf6", "intensity": 0.8 },
+    "fog": { "color": "#07090e", "density": 0.012 },
+    "exposureOffset": 0.0
+  },
+  "region_glasssteppe": {
+    "id": "region_glasssteppe",
+    "hemi": { "color": "#1e293b", "intensity": 0.7 },
+    "key": { "color": "#38bdf8", "intensity": 1.4, "angle": [40, 50, 30] },
+    "accent": { "color": "#f59e0b", "intensity": 0.4 },
+    "fog": { "color": "#0f172a", "density": 0.014 },
+    "exposureOffset": 0.0
+  },
+  "region_watchtower": {
+    "id": "region_watchtower",
+    "hemi": { "color": "#334155", "intensity": 0.6 },
+    "key": { "color": "#e2e8f0", "intensity": 1.2, "angle": [25, 40, 25] },
+    "accent": { "color": "#06b6d4", "intensity": 0.5 },
+    "fog": { "color": "#1e293b", "density": 0.016 },
+    "exposureOffset": 0.0
+  },
+  "region_shadowveil": {
+    "id": "region_shadowveil",
+    "hemi": { "color": "#311042", "intensity": 0.5 },
+    "key": { "color": "#c084fc", "intensity": 1.3, "angle": [10, 30, 15] },
+    "accent": { "color": "#e879f9", "intensity": 0.7 },
+    "fog": { "color": "#180624", "density": 0.022 },
+    "exposureOffset": -0.05
+  },
+  "region_drowned_choir": {
+    "id": "region_drowned_choir",
+    "hemi": { "color": "#064e3b", "intensity": 0.6 },
+    "key": { "color": "#2dd4bf", "intensity": 1.1, "angle": [15, 25, 20] },
+    "accent": { "color": "#38bdf8", "intensity": 0.6 },
+    "fog": { "color": "#022c22", "density": 0.025 },
+    "exposureOffset": -0.1
+  },
+  "region_ironstar": {
+    "id": "region_ironstar",
+    "hemi": { "color": "#451a03", "intensity": 0.8 },
+    "key": { "color": "#f97316", "intensity": 1.6, "angle": [50, 70, 45] },
+    "accent": { "color": "#fbbf24", "intensity": 0.8 },
+    "fog": { "color": "#1c1917", "density": 0.015 },
+    "exposureOffset": 0.1
+  },
+  "region_abyssal": {
+    "id": "region_abyssal",
+    "hemi": { "color": "#172554", "intensity": 0.45 },
+    "key": { "color": "#a855f7", "intensity": 1.5, "angle": [10, 20, 10] },
+    "accent": { "color": "#e5b849", "intensity": 1.0 },
+    "fog": { "color": "#090d16", "density": 0.018 },
+    "exposureOffset": -0.05
+  }
+}

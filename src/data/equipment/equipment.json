@@ -1,0 +1,110 @@
+[
+  {
+    "id": "equip.dawnforge_blade",
+    "name": "Dawnforge Training Saber",
+    "slot": "weapon",
+    "rarity": "faint",
+    "baseStats": { "atk": 12, "spd": 1 },
+    "loreReference": "Standard sidearm issued to new initiates of the Dawnforge Vanguard.",
+    "enabled": true
+  },
+  {
+    "id": "equip.syndicate_bolt_caster",
+    "name": "Syndicate Star-Caster",
+    "slot": "weapon",
+    "rarity": "radiant",
+    "baseStats": { "atk": 38, "crit": 0.04 },
+    "loreReference": "Heavy bronze crossbow that unleashes superheated star-ash bolts.",
+    "enabled": true
+  },
+  {
+    "id": "equip.choir_shadow_blade",
+    "name": "Blade of the Quiet Veil",
+    "slot": "weapon",
+    "rarity": "astral",
+    "baseStats": { "atk": 56, "spd": 5, "crit": 0.06 },
+    "loreReference": "Forged from abyssal obsidian, it cuts through physical armor and light alike.",
+    "enabled": true
+  },
+  {
+    "id": "equip.rootbound_cuirass",
+    "name": "Rootbound Barkplate",
+    "slot": "armor",
+    "rarity": "gleaming",
+    "baseStats": { "hp": 120, "def": 18 },
+    "loreReference": "Ironwood bark harvested from the ancient groves of the Wildroot Circle.",
+    "enabled": true
+  },
+  {
+    "id": "equip.dawnforge_aegis",
+    "name": "Lumen Spire Aegis",
+    "slot": "armor",
+    "rarity": "radiant",
+    "baseStats": { "hp": 240, "def": 32, "res": 0.05 },
+    "loreReference": "Reinforced with thread-gold plating that glows when blocking dark magic.",
+    "enabled": true
+  },
+  {
+    "id": "equip.furnace_plate",
+    "name": "Furnace Warden Cuirass",
+    "slot": "armor",
+    "rarity": "astral",
+    "baseStats": { "hp": 380, "def": 48, "res": 0.08 },
+    "loreReference": "Heavy clockwork armor capable of absorbing volcanic furnace blasts.",
+    "enabled": true
+  },
+  {
+    "id": "equip.lumen_talisman",
+    "name": "Lumen Thread Talisman",
+    "slot": "charm",
+    "rarity": "gleaming",
+    "baseStats": { "hp": 80, "spd": 2 },
+    "loreReference": "A braided thread-gold charm said to keep bad omens at bay.",
+    "enabled": true
+  },
+  {
+    "id": "equip.veil_pendant",
+    "name": "Pendant of Silent Hymns",
+    "slot": "charm",
+    "rarity": "radiant",
+    "baseStats": { "atk": 22, "res": 0.06 },
+    "loreReference": "Chimes with a faint frequency that clears the mind of illusions.",
+    "enabled": true
+  },
+  {
+    "id": "equip.dawn_knot_sigil",
+    "name": "Sigil of the Dawn-Knot",
+    "slot": "sigil",
+    "rarity": "radiant",
+    "baseStats": { "def": 25, "hp": 160 },
+    "loreReference": "An inscribed emblem carrying the protective seal of Sable.",
+    "enabled": true
+  },
+  {
+    "id": "equip.bramble_sigil",
+    "name": "Sigil of Living Roots",
+    "slot": "sigil",
+    "rarity": "gleaming",
+    "baseStats": { "hp": 110, "res": 0.04 },
+    "loreReference": "Channels vitality from deep underground flora.",
+    "enabled": true
+  },
+  {
+    "id": "equip.astral_core_shard",
+    "name": "Cosmic Spire Core Shard",
+    "slot": "core",
+    "rarity": "astral",
+    "baseStats": { "atk": 45, "hp": 300, "spd": 4 },
+    "loreReference": "A pulsating crystal fragment retrieved from the summit of the Lumen Spire.",
+    "enabled": true
+  },
+  {
+    "id": "equip.ironstar_furnace_core",
+    "name": "Star-Bronze Engine Core",
+    "slot": "core",
+    "rarity": "radiant",
+    "baseStats": { "atk": 30, "def": 22 },
+    "loreReference": "Miniature clockwork flywheel supplying continuous energy to weapons.",
+    "enabled": true
+  }
+]

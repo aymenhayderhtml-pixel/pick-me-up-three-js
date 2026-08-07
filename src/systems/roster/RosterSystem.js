@@ -17,6 +17,18 @@ export class RosterSystem {
     logger.info('RosterSystem initialized.');
   }
 
+  collectSaveState() {
+    return this.sliceHandle.get();
+  }
+
+  applySaveState(state) {
+    if (state && typeof state === 'object') {
+      this.sliceHandle.update((draft) => {
+        Object.assign(draft, state);
+      }, 'hydrate_roster');
+    }
+  }
+
   getRoster() {
     return this.sliceHandle.get().heroes;
   }

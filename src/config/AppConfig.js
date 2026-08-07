@@ -2,7 +2,14 @@ import { SceneIds } from '@/config/SceneIds.js';
 
 export const AppConfig = Object.freeze({
   TITLE: 'Aetherfall: Endless Summons',
-  VERSION: '0.5.0',
+  VERSION: '2.0.0',
+
+
+
+
+
+
+
   TARGET_FPS: 60,
   MAX_DELTA_TIME: 0.1, // Max delta clamp 100ms
   CANVAS_CONTAINER_ID: 'canvas-container',
@@ -20,13 +27,24 @@ export const AppConfig = Object.freeze({
     reducedMotionCut: true
   },
   scenes: {
-    defaultSceneId: SceneIds.DIAGNOSTIC,
+    defaultSceneId: SceneIds.SPIRE_VISTA,
     resetEnvironmentOnActivate: true
   },
   input: {
     raycastThrottleHz: 60
   },
+  ui: {
+    transitionMs: 200,
+    revealSkippableAfterFirst: true
+  },
+  idle: {
+    maxOfflineCapSeconds: 43200, // 12 hours
+    minOfflineReportSeconds: 300 // 5 minutes
+  },
   debug: {
-    sceneSwitcherEnabled: true
+    sceneSwitcherEnabled: true,
+    summonSeed: null,
+    battleSeed: null
   }
 });
+

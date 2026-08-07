@@ -1,0 +1,75 @@
+{
+  "AUDIO_UI_CLICK": {
+    "classId": "AUDIO_UI_CLICK",
+    "bus": "ui",
+    "priority": "low",
+    "polyphony": 4,
+    "throttleMs": 30,
+    "ducks": null
+  },
+  "AUDIO_UI_WHOOSH": {
+    "classId": "AUDIO_UI_WHOOSH",
+    "bus": "ui",
+    "priority": "medium",
+    "polyphony": 2,
+    "throttleMs": 100,
+    "ducks": null
+  },
+  "AUDIO_HIT_STING": {
+    "classId": "AUDIO_HIT_STING",
+    "bus": "combat",
+    "priority": "medium",
+    "polyphony": 6,
+    "throttleMs": 80,
+    "ducks": null
+  },
+  "AUDIO_REVEAL_STING": {
+    "classId": "AUDIO_REVEAL_STING",
+    "bus": "ui",
+    "priority": "high",
+    "polyphony": 2,
+    "throttleMs": 200,
+    "ducks": { "targetBus": "music", "db": -6.0, "durationMs": 1500 }
+  },
+  "AUDIO_VICTORY_MOTIF": {
+    "classId": "AUDIO_VICTORY_MOTIF",
+    "bus": "ui",
+    "priority": "high",
+    "polyphony": 1,
+    "throttleMs": 500,
+    "ducks": { "targetBus": "music", "db": -6.0, "durationMs": 2000 }
+  },
+  "A_STAR_STAMP": {
+    "classId": "A_STAR_STAMP",
+    "bus": "ui",
+    "priority": "high",
+    "polyphony": 3,
+    "throttleMs": 100,
+    "ducks": null
+  },
+  "A_SUMMON_HUM": {
+    "classId": "A_SUMMON_HUM",
+    "bus": "ui",
+    "priority": "medium",
+    "polyphony": 1,
+    "throttleMs": 100,
+    "ducks": null
+  },
+  "A_PITY_TICK": {
+    "classId": "A_PITY_TICK",
+    "bus": "ui",
+    "priority": "low",
+    "polyphony": 2,
+    "throttleMs": 150,
+    "ducks": null
+  },
+  "A_CUR_TICK": {
+    "classId": "A_CUR_TICK",
+    "bus": "ui",
+    "priority": "low",
+    "polyphony": 4,
+    "throttleMs": 50,
+    "ducks": null
+  }
+}
+

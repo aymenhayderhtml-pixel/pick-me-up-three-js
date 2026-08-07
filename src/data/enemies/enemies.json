@@ -1,0 +1,68 @@
+[
+  {
+    "id": "enemy.hollow_lurker",
+    "name": "Hollow Lurker",
+    "family": "hollow",
+    "tier": 1,
+    "behaviorProfile": "melee",
+    "baseStats": { "hp": 220, "atk": 24, "def": 12, "spd": 100, "crit": 0.05, "res": 0.05 },
+    "skillIds": ["skill.vanguard_shield_bash"],
+    "visualProfile": "mesh:icosahedron_dark",
+    "enabled": true
+  },
+  {
+    "id": "enemy.hollow_shell",
+    "name": "Hollow Shell",
+    "family": "hollow",
+    "tier": 1,
+    "behaviorProfile": "tank",
+    "baseStats": { "hp": 380, "atk": 18, "def": 28, "spd": 85, "crit": 0.02, "res": 0.10 },
+    "skillIds": ["skill.vanguard_lumen_wall"],
+    "visualProfile": "mesh:cube_dark",
+    "enabled": true
+  },
+  {
+    "id": "enemy.threadworm",
+    "name": "Lumen Threadworm",
+    "family": "void",
+    "tier": 1,
+    "behaviorProfile": "ranged",
+    "baseStats": { "hp": 180, "atk": 28, "def": 10, "spd": 110, "crit": 0.08, "res": 0.05 },
+    "skillIds": ["skill.artificer_star_bolt"],
+    "visualProfile": "mesh:cone_dark",
+    "enabled": true
+  },
+  {
+    "id": "enemy.unmade_chanter",
+    "name": "Unmade Chanter",
+    "family": "unmade",
+    "tier": 2,
+    "behaviorProfile": "ranged",
+    "baseStats": { "hp": 280, "atk": 36, "def": 16, "spd": 95, "crit": 0.06, "res": 0.12 },
+    "skillIds": ["skill.warden_mending_hymn"],
+    "visualProfile": "mesh:octahedron_dark",
+    "enabled": true
+  },
+  {
+    "id": "enemy.echo_corruptor",
+    "name": "Echo Corruptor",
+    "family": "unmade",
+    "tier": 2,
+    "behaviorProfile": "melee",
+    "baseStats": { "hp": 340, "atk": 42, "def": 22, "spd": 105, "crit": 0.10, "res": 0.08 },
+    "skillIds": ["skill.shadow_veil_step"],
+    "visualProfile": "mesh:dodecahedron_dark",
+    "enabled": true
+  },
+  {
+    "id": "enemy.tide_colossus",
+    "name": "Abyssal Tide Colossus",
+    "family": "colossus",
+    "tier": 3,
+    "behaviorProfile": "boss",
+    "baseStats": { "hp": 850, "atk": 55, "def": 40, "spd": 90, "crit": 0.12, "res": 0.15 },
+    "skillIds": ["skill.mystic_drowned_surge"],
+    "visualProfile": "mesh:torus_dark",
+    "enabled": true
+  }
+]

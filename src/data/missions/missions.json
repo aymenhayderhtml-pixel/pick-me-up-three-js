@@ -1,0 +1,163 @@
+[
+  {
+    "id": "mission.1_1",
+    "chapterId": "chapter.1",
+    "regionId": "region.glasssteppe",
+    "name": "Glasssteppe Outpost",
+    "loreText": "Scout the edge of the Glasssteppe for Hollow remnants.",
+    "prerequisiteMissionId": null,
+    "enemyTier": 1,
+    "recommendedPower": 200,
+    "firstClearRewards": [
+      { "type": "currency", "id": "astral_threads", "amount": 500 }
+    ],
+    "repeatRewards": [
+      { "type": "currency", "id": "aether_flux", "amount": 50 }
+    ]
+  },
+  {
+    "id": "mission.1_2",
+    "chapterId": "chapter.1",
+    "regionId": "region.watchtower",
+    "name": "Ruined Watchtower",
+    "loreText": "Clear the corrupted shell units fortifying the ruined tower.",
+    "prerequisiteMissionId": "mission.1_1",
+    "enemyTier": 1,
+    "recommendedPower": 300,
+    "firstClearRewards": [
+      { "type": "equipment", "id": "equip.dawnforge_blade", "amount": 1 }
+    ],
+    "repeatRewards": [
+      { "type": "currency", "id": "aether_flux", "amount": 60 }
+    ]
+  },
+  {
+    "id": "mission.1_3",
+    "chapterId": "chapter.1",
+    "regionId": "region.shadowveil",
+    "name": "Shadowveil Pass",
+    "loreText": "Defend the pass against fast threadworm archers.",
+    "prerequisiteMissionId": "mission.1_2",
+    "enemyTier": 1,
+    "recommendedPower": 450,
+    "firstClearRewards": [
+      { "type": "currency", "id": "astral_threads", "amount": 500 }
+    ],
+    "repeatRewards": [
+      { "type": "currency", "id": "aether_flux", "amount": 70 }
+    ]
+  },
+  {
+    "id": "mission.1_4",
+    "chapterId": "chapter.1",
+    "regionId": "region.drowned_choir",
+    "name": "Drowned Choir Entrance",
+    "loreText": "Unmade chanters begin their dark hymn at the threshold.",
+    "prerequisiteMissionId": "mission.1_3",
+    "enemyTier": 2,
+    "recommendedPower": 600,
+    "firstClearRewards": [
+      { "type": "equipment", "id": "equip.rootbound_cuirass", "amount": 1 }
+    ],
+    "repeatRewards": [
+      { "type": "currency", "id": "aether_flux", "amount": 100 }
+    ]
+  },
+  {
+    "id": "mission.1_5",
+    "chapterId": "chapter.1",
+    "regionId": "region.drowned_choir",
+    "name": "Sunken Cathedral",
+    "loreText": "Purge the corruptors lurking within the sunken nave.",
+    "prerequisiteMissionId": "mission.1_4",
+    "enemyTier": 2,
+    "recommendedPower": 750,
+    "firstClearRewards": [
+      { "type": "currency", "id": "astral_threads", "amount": 1000 }
+    ],
+    "repeatRewards": [
+      { "type": "currency", "id": "aether_flux", "amount": 120 }
+    ]
+  },
+  {
+    "id": "mission.1_6",
+    "chapterId": "chapter.1",
+    "regionId": "region.drowned_choir",
+    "name": "Corrupted Sanctum",
+    "loreText": "Face the wave of Chanters and Echo Corruptors.",
+    "prerequisiteMissionId": "mission.1_5",
+    "enemyTier": 2,
+    "recommendedPower": 900,
+    "firstClearRewards": [
+      { "type": "equipment", "id": "equip.lumen_talisman", "amount": 1 }
+    ],
+    "repeatRewards": [
+      { "type": "currency", "id": "aether_flux", "amount": 140 }
+    ]
+  },
+  {
+    "id": "mission.1_7",
+    "chapterId": "chapter.1",
+    "regionId": "region.ironstar",
+    "name": "Ironstar Breach",
+    "loreText": "Unmade forces attempt to breach the Starforge mines.",
+    "prerequisiteMissionId": "mission.1_6",
+    "enemyTier": 2,
+    "recommendedPower": 1100,
+    "firstClearRewards": [
+      { "type": "currency", "id": "starforge_alloys", "amount": 50 }
+    ],
+    "repeatRewards": [
+      { "type": "currency", "id": "aether_flux", "amount": 160 }
+    ]
+  },
+  {
+    "id": "mission.1_8",
+    "chapterId": "chapter.1",
+    "regionId": "region.abyssal",
+    "name": "Abyssal Gate",
+    "loreText": "The Tide Colossus stirs beyond the Abyssal Gate.",
+    "prerequisiteMissionId": "mission.1_7",
+    "enemyTier": 3,
+    "recommendedPower": 1300,
+    "firstClearRewards": [
+      { "type": "currency", "id": "astral_threads", "amount": 1000 }
+    ],
+    "repeatRewards": [
+      { "type": "currency", "id": "aether_flux", "amount": 200 }
+    ]
+  },
+  {
+    "id": "mission.1_9",
+    "chapterId": "chapter.1",
+    "regionId": "region.abyssal",
+    "name": "Void Core Crucible",
+    "loreText": "Withstand the full fury of the Abyssal Tide vanguard.",
+    "prerequisiteMissionId": "mission.1_8",
+    "enemyTier": 3,
+    "recommendedPower": 1500,
+    "firstClearRewards": [
+      { "type": "equipment", "id": "equip.astral_core_shard", "amount": 1 }
+    ],
+    "repeatRewards": [
+      { "type": "currency", "id": "aether_flux", "amount": 250 }
+    ]
+  },
+  {
+    "id": "mission.1_10",
+    "chapterId": "chapter.1",
+    "regionId": "region.abyssal",
+    "name": "Tide Colossus Citadel",
+    "loreText": "Defeat the Abyssal Tide Colossus to reclaim the frontier.",
+    "prerequisiteMissionId": "mission.1_9",
+    "enemyTier": 3,
+    "recommendedPower": 1800,
+    "firstClearRewards": [
+      { "type": "currency", "id": "astral_threads", "amount": 2000 },
+      { "type": "currency", "id": "starforge_alloys", "amount": 100 }
+    ],
+    "repeatRewards": [
+      { "type": "currency", "id": "aether_flux", "amount": 300 }
+    ]
+  }
+]

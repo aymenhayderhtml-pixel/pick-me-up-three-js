@@ -1,0 +1,47 @@
+{
+  "VFX_BEACON_PULSE": {
+    "id": "VFX_BEACON_PULSE",
+    "poolSize": 4,
+    "lifetimeMs": 2400,
+    "blend": "additive",
+    "drawCalls": 1,
+    "gate": { "minQuality": "performance", "mobile": true },
+    "reducedMotionFallback": "static"
+  },
+  "VFX_INFLOW_MOTES": {
+    "id": "VFX_INFLOW_MOTES",
+    "poolSize": 300,
+    "lifetimeMs": 0,
+    "blend": "additive",
+    "drawCalls": 1,
+    "gate": { "minQuality": "balanced", "mobile": true },
+    "reducedMotionFallback": "off"
+  },
+  "VFX_VEIL_CLOUD": {
+    "id": "VFX_VEIL_CLOUD",
+    "poolSize": 6,
+    "lifetimeMs": 0,
+    "blend": "normal",
+    "drawCalls": 2,
+    "gate": { "minQuality": "performance", "mobile": true },
+    "reducedMotionFallback": "static"
+  },
+  "VFX_FLARE_STREAK": {
+    "id": "VFX_FLARE_STREAK",
+    "poolSize": 2,
+    "lifetimeMs": 1500,
+    "blend": "additive",
+    "drawCalls": 1,
+    "gate": { "minQuality": "balanced", "mobile": true },
+    "reducedMotionFallback": "off"
+  },
+  "VFX_SPARROW": {
+    "id": "VFX_SPARROW",
+    "poolSize": 8,
+    "lifetimeMs": 0,
+    "blend": "normal",
+    "drawCalls": 1,
+    "gate": { "minQuality": "high", "mobile": false },
+    "reducedMotionFallback": "off"
+  }
+}

@@ -19,5 +19,12 @@
     "category": "idle",
     "cap": 99999999,
     "iconReference": "icon:aether_flux"
+  },
+  {
+    "id": "starforge_alloys",
+    "name": "Starforge Alloys",
+    "category": "enhancement",
+    "cap": 999999,
+    "iconReference": "icon:starforge_alloys"
   }
 ]

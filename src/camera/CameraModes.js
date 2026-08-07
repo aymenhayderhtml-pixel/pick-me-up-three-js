@@ -1,4 +1,7 @@
 export const CameraModes = Object.freeze({
   STATIC: 'STATIC',
-  ORBIT_SLOW: 'ORBIT_SLOW'
+  TITLE: 'TITLE',
+  ORBIT_SLOW: 'ORBIT_SLOW',
+  BATTLE: 'BATTLE',
+  TARGET_LOCK: 'TARGET_LOCK'
 });

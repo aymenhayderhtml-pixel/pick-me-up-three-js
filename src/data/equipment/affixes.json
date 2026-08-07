@@ -1,0 +1,58 @@
+[
+  {
+    "id": "affix.hp_flat",
+    "statKey": "hp",
+    "mode": "flat",
+    "min": 50,
+    "max": 200
+  },
+  {
+    "id": "affix.atk_flat",
+    "statKey": "atk",
+    "mode": "flat",
+    "min": 5,
+    "max": 25
+  },
+  {
+    "id": "affix.def_flat",
+    "statKey": "def",
+    "mode": "flat",
+    "min": 4,
+    "max": 20
+  },
+  {
+    "id": "affix.spd_flat",
+    "statKey": "spd",
+    "mode": "flat",
+    "min": 2,
+    "max": 8
+  },
+  {
+    "id": "affix.atk_pct",
+    "statKey": "atk",
+    "mode": "percent",
+    "min": 3,
+    "max": 12
+  },
+  {
+    "id": "affix.hp_pct",
+    "statKey": "hp",
+    "mode": "percent",
+    "min": 4,
+    "max": 15
+  },
+  {
+    "id": "affix.crit_pct",
+    "statKey": "crit",
+    "mode": "percent",
+    "min": 2,
+    "max": 8
+  },
+  {
+    "id": "affix.res_pct",
+    "statKey": "res",
+    "mode": "percent",
+    "min": 3,
+    "max": 10
+  }
+]

@@ -1,10 +1,26 @@
 import { AppConfig } from '@/config/AppConfig.js';
 import { EventNames } from '@/config/EventNames.js';
 import { SceneIds } from '@/config/SceneIds.js';
+import { CameraModes } from '@/camera/CameraModes.js'; // FIX BUG-010: Import was missing
 import { InputContexts } from '@/input/InputContexts.js';
+import { logger } from '@/utils/logger.js';
 
+/**
+ * DebugOverlay — Collapsible developer diagnostic panel
+ *
+ * Provides real-time engine stats, scene switching, camera controls,
+ * roster/summoning manipulation, and save system testing tools.
+ *
+ * FIX BUG-010: CameraModes now properly imported and setMode() calls
+ * use the correct API added to CameraRig.
+ */
 export class DebugOverlay {
-  constructor(eventBus, onRequestScene, cameraRig, inputManager, heroSystem, rosterSystem, economySystem, summoningSystem) {
+  constructor(
+    eventBus, onRequestScene, cameraRig, inputManager,
+    heroSystem, rosterSystem, economySystem, summoningSystem,
+    equipmentSystem, combatSystem, idleSystem, expeditionSystem,
+    missionSystem, saveSystem
+  ) {
     this.eventBus = eventBus;
     this.onRequestScene = onRequestScene;
     this.cameraRig = cameraRig;
@@ -13,11 +29,18 @@ export class DebugOverlay {
     this.rosterSystem = rosterSystem;
     this.economySystem = economySystem;
     this.summoningSystem = summoningSystem;
+    this.equipmentSystem = equipmentSystem;
+    this.combatSystem = combatSystem;
+    this.idleSystem = idleSystem;
+    this.expeditionSystem = expeditionSystem;
+    this.missionSystem = missionSystem;
+    this.saveSystem = saveSystem;
 
     this.element = null;
     this.isCollapsed = false;
     this.lastUpdate = 0;
     this.nextHeroGrantIdx = 0;
+    this.nextEquipGrantIdx = 0;
     this.selectedBannerId = 'standard_loom';
 
     // DOM field references
@@ -32,31 +55,20 @@ export class DebugOverlay {
     this.sceneNameEl = null;
     this.camModeEl = null;
     this.camBlendBadgeEl = null;
-
-    // Input fields
     this.inputContextBadgeEl = null;
     this.inputHoverEl = null;
     this.inputNdcEl = null;
-    this.inputContextToggleBtn = null;
-
-    // Roster fields
     this.rosterCountEl = null;
     this.rosterSummaryEl = null;
-    this.grantHeroBtn = null;
-    this.addXpBtn = null;
-    this.toggleFavoriteBtn = null;
-
-    // Summoning Loom fields
     this.currencyThreadsEl = null;
     this.currencyShardsEl = null;
     this.pityCountEl = null;
     this.summonResultEl = null;
-    this.addThreadsBtn = null;
-    this.summon1Btn = null;
-    this.summon10Btn = null;
-    this.bannerButtons = [];
+    this.vfxActiveEl = null;
+    this.vfxHighWaterEl = null;
 
     this.sceneButtons = [];
+    this.bannerButtons = [];
 
     this.onKeyDown = this.onKeyDown.bind(this);
     this.init();
@@ -65,12 +77,9 @@ export class DebugOverlay {
   init() {
     this.element = document.createElement('div');
     this.element.className = 'debug-overlay';
-
     this.element.innerHTML = `
       <div class="debug-header" id="debug-header-btn">
-        <div class="debug-title">
-          <span>⚡ Aetherfall Diagnostic Shell</span>
-        </div>
+        <div class="debug-title"><span>⚡ Aetherfall Diagnostic Shell</span></div>
         <div class="debug-toggle" id="debug-toggle-icon">[ — ]</div>
       </div>
       <div class="debug-body">
@@ -85,17 +94,18 @@ export class DebugOverlay {
         <div class="debug-row scene-switch-row">
           <button class="debug-btn active" data-scene="${SceneIds.DIAGNOSTIC}">Diagnostic</button>
           <button class="debug-btn" data-scene="${SceneIds.SPIRE_VISTA}">Spire Vista</button>
+          <button class="debug-btn" data-scene="${SceneIds.BATTLE}">Battle</button>
         </div>
         <div class="debug-row">
           <span class="debug-label">Camera Rig</span>
-          <div style="display: flex; gap: 0.4rem; align-items: center;">
+          <div style="display:flex;gap:0.4rem;align-items:center;">
             <span class="debug-value text-cyan" id="dbg-cam-mode">STATIC</span>
             <span class="debug-badge badge-settled" id="dbg-cam-badge">SETTLED</span>
           </div>
         </div>
         <div class="debug-row">
           <span class="debug-label">Input Context</span>
-          <div style="display: flex; gap: 0.4rem; align-items: center;">
+          <div style="display:flex;gap:0.4rem;align-items:center;">
             <span class="debug-badge badge-world" id="dbg-input-context">WORLD</span>
             <button class="debug-btn-sm" id="dbg-toggle-context-btn">Toggle Modal</button>
           </div>
@@ -104,25 +114,53 @@ export class DebugOverlay {
           <span class="debug-label">Hover Object</span>
           <span class="debug-value text-gold" id="dbg-input-hover">None</span>
         </div>
-
         <div class="debug-divider"></div>
-
         <div class="debug-row">
           <span class="debug-label">Roster State</span>
           <span class="debug-value text-gold" id="dbg-roster-count">0 owned</span>
         </div>
         <div class="debug-row scene-switch-row">
           <button class="debug-btn-sm" id="dbg-grant-hero-btn">+ Grant Hero</button>
+          <button class="debug-btn-sm" id="dbg-grant-gear-btn">+ Gear</button>
+          <button class="debug-btn-sm" id="dbg-grant-alloys-btn">+ Alloys</button>
           <button class="debug-btn-sm" id="dbg-add-xp-btn">+ XP</button>
-          <button class="debug-btn-sm" id="dbg-toggle-fav-btn">★ Fav</button>
+        </div>
+        <div class="debug-section">
+          <div class="debug-section-header">Presentation Controls (v1.1)</div>
+          <div class="debug-row">
+            <span class="debug-label">VFX Active:</span>
+            <span class="debug-value" id="dbg-vfx-active">0</span>
+            <span class="debug-label">Hi-Water:</span>
+            <span class="debug-value" id="dbg-vfx-highwater">0</span>
+          </div>
+          <div class="debug-row scene-switch-row">
+            <button class="debug-btn-sm" id="dbg-cam-title-btn">Title Cam</button>
+            <button class="debug-btn-sm" id="dbg-cam-pushin-btn">Push-in Cam</button>
+            <button class="debug-btn-sm" id="dbg-cam-orbit-btn">Orbit Cam</button>
+          </div>
+          <div class="debug-row scene-switch-row">
+            <span class="debug-label">FeelTime:</span>
+            <button class="debug-btn-sm" id="dbg-feel-025-btn">0.25x</button>
+            <button class="debug-btn-sm" id="dbg-feel-05-btn">0.5x</button>
+            <button class="debug-btn-sm" id="dbg-feel-10-btn">1.0x</button>
+          </div>
+        </div>
+        <div class="debug-row scene-switch-row">
+          <button class="debug-btn-sm" id="dbg-add-12h-btn">+12h Time</button>
+          <button class="debug-btn-sm" id="dbg-finish-exp-btn">Finish Expeditions</button>
+          <button class="debug-btn-sm" id="dbg-unlock-missions-btn">Unlock All</button>
+          <button class="debug-btn-sm" id="dbg-star-missions-btn">★ 3-Star All</button>
+        </div>
+        <div class="debug-row scene-switch-row">
+          <button class="debug-btn-sm" id="dbg-force-save-btn">Force Save</button>
+          <button class="debug-btn-sm" id="dbg-corrupt-save-btn">Corrupt Save</button>
+          <button class="debug-btn-sm" id="dbg-wipe-save-btn">Wipe Save</button>
         </div>
         <div class="debug-row">
           <span class="debug-label">Latest Hero</span>
           <span class="debug-value text-cyan" id="dbg-roster-summary">None</span>
         </div>
-
         <div class="debug-divider"></div>
-
         <div class="debug-row">
           <span class="debug-label">Summoning Loom</span>
           <span class="debug-value text-gold" id="dbg-threads-bal">0 Threads</span>
@@ -148,9 +186,7 @@ export class DebugOverlay {
           <span class="debug-label">Last Pull</span>
           <span class="debug-value text-gold" id="dbg-summon-result">None</span>
         </div>
-
         <div class="debug-divider"></div>
-
         <div class="debug-row">
           <span class="debug-label">Pointer NDC</span>
           <span class="debug-value" id="dbg-input-ndc">0.00, 0.00</span>
@@ -186,115 +222,57 @@ export class DebugOverlay {
       </div>
     `;
 
-    // Cache DOM nodes
-    this.stateBadgeEl = this.element.querySelector('#dbg-state');
-    this.sceneNameEl = this.element.querySelector('#dbg-scene-name');
-    this.camModeEl = this.element.querySelector('#dbg-cam-mode');
-    this.camBlendBadgeEl = this.element.querySelector('#dbg-cam-badge');
-    this.fpsValueEl = this.element.querySelector('#dbg-fps');
-    this.frameTimeEl = this.element.querySelector('#dbg-frame-time');
-    this.drawCallsEl = this.element.querySelector('#dbg-draw-calls');
-    this.trianglesEl = this.element.querySelector('#dbg-triangles');
-    this.linesPointsEl = this.element.querySelector('#dbg-lines-points');
-    this.resEl = this.element.querySelector('#dbg-res');
-    this.webglVerEl = this.element.querySelector('#dbg-webgl');
+    this._cacheDomRefs();
+    this._wireEventHandlers();
+    this._wireEventBusSubscriptions();
 
-    this.inputContextBadgeEl = this.element.querySelector('#dbg-input-context');
-    this.inputHoverEl = this.element.querySelector('#dbg-input-hover');
-    this.inputNdcEl = this.element.querySelector('#dbg-input-ndc');
-    this.inputContextToggleBtn = this.element.querySelector('#dbg-toggle-context-btn');
+    const header = this.element.querySelector('#debug-header-btn');
+    header.addEventListener('click', () => this.toggleCollapse());
+    window.addEventListener('keydown', this.onKeyDown);
+  }
 
-    this.rosterCountEl = this.element.querySelector('#dbg-roster-count');
-    this.rosterSummaryEl = this.element.querySelector('#dbg-roster-summary');
-    this.grantHeroBtn = this.element.querySelector('#dbg-grant-hero-btn');
-    this.addXpBtn = this.element.querySelector('#dbg-add-xp-btn');
-    this.toggleFavoriteBtn = this.element.querySelector('#dbg-toggle-fav-btn');
+  _cacheDomRefs() {
+    const q = (sel) => this.element.querySelector(sel);
+    this.stateBadgeEl = q('#dbg-state');
+    this.sceneNameEl = q('#dbg-scene-name');
+    this.camModeEl = q('#dbg-cam-mode');
+    this.camBlendBadgeEl = q('#dbg-cam-badge');
+    this.fpsValueEl = q('#dbg-fps');
+    this.frameTimeEl = q('#dbg-frame-time');
+    this.drawCallsEl = q('#dbg-draw-calls');
+    this.trianglesEl = q('#dbg-triangles');
+    this.linesPointsEl = q('#dbg-lines-points');
+    this.resEl = q('#dbg-res');
+    this.webglVerEl = q('#dbg-webgl');
+    this.inputContextBadgeEl = q('#dbg-input-context');
+    this.inputHoverEl = q('#dbg-input-hover');
+    this.inputNdcEl = q('#dbg-input-ndc');
+    this.rosterCountEl = q('#dbg-roster-count');
+    this.rosterSummaryEl = q('#dbg-roster-summary');
+    this.currencyThreadsEl = q('#dbg-threads-bal');
+    this.currencyShardsEl = q('#dbg-shards-bal');
+    this.pityCountEl = q('#dbg-pity-count');
+    this.summonResultEl = q('#dbg-summon-result');
+    this.vfxActiveEl = q('#dbg-vfx-active');
+    this.vfxHighWaterEl = q('#dbg-vfx-highwater');
+  }
 
-    this.currencyThreadsEl = this.element.querySelector('#dbg-threads-bal');
-    this.currencyShardsEl = this.element.querySelector('#dbg-shards-bal');
-    this.pityCountEl = this.element.querySelector('#dbg-pity-count');
-    this.summonResultEl = this.element.querySelector('#dbg-summon-result');
-    this.addThreadsBtn = this.element.querySelector('#dbg-add-threads-btn');
-    this.summon1Btn = this.element.querySelector('#dbg-summon-1-btn');
-    this.summon10Btn = this.element.querySelector('#dbg-summon-10-btn');
+  _wireEventHandlers() {
+    const q = (sel) => this.element.querySelector(sel);
 
-    // Context Toggle Button Handler
-    this.inputContextToggleBtn.addEventListener('click', () => {
-      if (this.inputManager) {
-        const current = this.inputManager.getContext();
-        const nextContext = current === InputContexts.WORLD ? InputContexts.UI_MODAL : InputContexts.WORLD;
-        this.inputManager.setContext(nextContext, 'debug_overlay_toggle');
-      }
-    });
-
-    // Banner Buttons
-    this.bannerButtons = Array.from(this.element.querySelectorAll('[data-banner]'));
-    this.bannerButtons.forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        const bId = e.target.getAttribute('data-banner');
-        if (bId) {
-          this.selectedBannerId = bId;
-          this.bannerButtons.forEach(b => b.classList.toggle('active', b.getAttribute('data-banner') === bId));
-          this.updateSummonDisplay();
+    // ── Input Context Toggle ──
+    const ctxToggleBtn = q('#dbg-toggle-context-btn');
+    if (ctxToggleBtn) {
+      ctxToggleBtn.addEventListener('click', () => {
+        if (this.inputManager) {
+          const current = this.inputManager.getContext();
+          const next = current === InputContexts.WORLD ? InputContexts.UI_MODAL : InputContexts.WORLD;
+          this.inputManager.setContext(next, 'debug_overlay_toggle');
         }
       });
-    });
+    }
 
-    // Summoning Action Buttons
-    this.addThreadsBtn.addEventListener('click', () => {
-      if (this.economySystem) {
-        this.economySystem.grant('astral_threads', 10000, 'debug_grant');
-      }
-    });
-
-    this.summon1Btn.addEventListener('click', () => {
-      if (this.summoningSystem) {
-        const res = this.summoningSystem.performSummon(this.selectedBannerId, 1);
-        this.updateSummonResultText(res);
-      }
-    });
-
-    this.summon10Btn.addEventListener('click', () => {
-      if (this.summoningSystem) {
-        const res = this.summoningSystem.performSummon(this.selectedBannerId, 10);
-        this.updateSummonResultText(res);
-      }
-    });
-
-    // Roster Action Button Handlers
-    this.grantHeroBtn.addEventListener('click', () => {
-      if (this.heroSystem && this.rosterSystem) {
-        const defs = this.heroSystem.listDefinitions();
-        if (defs.length > 0) {
-          const targetDef = defs[this.nextHeroGrantIdx % defs.length];
-          this.nextHeroGrantIdx++;
-          this.rosterSystem.grantHero(targetDef.id, 'debug_grant');
-        }
-      }
-    });
-
-    this.addXpBtn.addEventListener('click', () => {
-      if (this.rosterSystem) {
-        const roster = this.rosterSystem.getRoster();
-        if (roster.length > 0) {
-          const latest = roster[roster.length - 1];
-          const reqXp = 100 * latest.level;
-          this.rosterSystem.grantExperience(latest.instanceId, reqXp);
-        }
-      }
-    });
-
-    this.toggleFavoriteBtn.addEventListener('click', () => {
-      if (this.rosterSystem) {
-        const roster = this.rosterSystem.getRoster();
-        if (roster.length > 0) {
-          const latest = roster[roster.length - 1];
-          this.rosterSystem.toggleFavorite(latest.instanceId);
-        }
-      }
-    });
-
-    // Scene Switcher Buttons
+    // ── Scene Switcher Buttons ──
     this.sceneButtons = Array.from(this.element.querySelectorAll('.debug-btn[data-scene]'));
     this.sceneButtons.forEach(btn => {
       btn.addEventListener('click', (e) => {
@@ -305,12 +283,208 @@ export class DebugOverlay {
       });
     });
 
-    const header = this.element.querySelector('#debug-header-btn');
-    header.addEventListener('click', () => this.toggleCollapse());
+    // ── Banner Buttons ──
+    this.bannerButtons = Array.from(this.element.querySelectorAll('[data-banner]'));
+    this.bannerButtons.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const bId = e.target.getAttribute('data-banner');
+        if (bId) {
+          this.selectedBannerId = bId;
+          this.bannerButtons.forEach(b =>
+            b.classList.toggle('active', b.getAttribute('data-banner') === bId)
+          );
+          this.updateSummonDisplay();
+        }
+      });
+    });
 
-    window.addEventListener('keydown', this.onKeyDown);
+    // ── Roster Actions ──
+    const grantHeroBtn = q('#dbg-grant-hero-btn');
+    if (grantHeroBtn) {
+      grantHeroBtn.addEventListener('click', () => {
+        if (this.heroSystem && this.rosterSystem) {
+          const defs = this.heroSystem.listDefinitions();
+          if (defs.length > 0) {
+            const target = defs[this.nextHeroGrantIdx % defs.length];
+            this.nextHeroGrantIdx++;
+            this.rosterSystem.grantHero(target.id, 'debug_grant');
+          }
+        }
+      });
+    }
 
-    // Event bus subscriptions
+    const grantGearBtn = q('#dbg-grant-gear-btn');
+    if (grantGearBtn) {
+      grantGearBtn.addEventListener('click', () => {
+        if (this.equipmentSystem) {
+          const eqDefs = [
+            'equip.dawnforge_blade', 'equip.syndicate_bolt_caster',
+            'equip.choir_shadow_blade', 'equip.rootbound_cuirass',
+            'equip.dawnforge_aegis', 'equip.lumen_talisman',
+            'equip.dawn_knot_sigil', 'equip.astral_core_shard'
+          ];
+          const defId = eqDefs[this.nextEquipGrantIdx % eqDefs.length];
+          this.nextEquipGrantIdx++;
+          this.equipmentSystem.grantEquipment(defId, 'debug_grant');
+        }
+      });
+    }
+
+    // FIX: Wire missing +Alloys button
+    const grantAlloysBtn = q('#dbg-grant-alloys-btn');
+    if (grantAlloysBtn) {
+      grantAlloysBtn.addEventListener('click', () => {
+        if (this.economySystem) {
+          this.economySystem.grant('starforge_alloys', 500, 'debug_grant');
+        }
+      });
+    }
+
+    const addXpBtn = q('#dbg-add-xp-btn');
+    if (addXpBtn) {
+      addXpBtn.addEventListener('click', () => {
+        if (this.rosterSystem) {
+          const roster = this.rosterSystem.getRoster();
+          if (roster.length > 0) {
+            const latest = roster[roster.length - 1];
+            const reqXp = 100 * latest.level;
+            this.rosterSystem.grantExperience(latest.instanceId, reqXp);
+          }
+        }
+      });
+    }
+
+    // ── Camera Buttons (FIX BUG-010: CameraModes now imported, setMode exists) ──
+    const camTitleBtn = q('#dbg-cam-title-btn');
+    if (camTitleBtn) {
+      camTitleBtn.addEventListener('click', () => {
+        if (this.cameraRig && typeof this.cameraRig.setMode === 'function') {
+          this.cameraRig.setMode(CameraModes.TITLE);
+        }
+      });
+    }
+
+    const camPushinBtn = q('#dbg-cam-pushin-btn');
+    if (camPushinBtn) {
+      camPushinBtn.addEventListener('click', () => {
+        if (this.cameraRig && typeof this.cameraRig.setMode === 'function') {
+          this.cameraRig.setMode(CameraModes.ORBIT_SLOW, { blendSeconds: 1.2 });
+        }
+      });
+    }
+
+    const camOrbitBtn = q('#dbg-cam-orbit-btn');
+    if (camOrbitBtn) {
+      camOrbitBtn.addEventListener('click', () => {
+        if (this.cameraRig && typeof this.cameraRig.setMode === 'function') {
+          this.cameraRig.setMode(CameraModes.ORBIT_SLOW);
+        }
+      });
+    }
+
+    // ── Idle / Expedition / Mission Buttons ──
+    const add12hBtn = q('#dbg-add-12h-btn');
+    if (add12hBtn) {
+      add12hBtn.addEventListener('click', () => {
+        if (this.idleSystem) {
+          this.idleSystem.sliceHandle.update((draft) => {
+            draft.lastSeenTimestamp = Date.now() - 43200000;
+          }, 'debug_add_12h');
+          this.idleSystem.calculateOffline();
+        }
+      });
+    }
+
+    // FIX: Wire missing Finish Expeditions button
+    const finishExpBtn = q('#dbg-finish-exp-btn');
+    if (finishExpBtn) {
+      finishExpBtn.addEventListener('click', () => {
+        if (this.expeditionSystem && typeof this.expeditionSystem.forceCompleteAll === 'function') {
+          this.expeditionSystem.forceCompleteAll();
+          this.expeditionSystem.checkCompletions();
+        }
+      });
+    }
+
+    const unlockMissionsBtn = q('#dbg-unlock-missions-btn');
+    if (unlockMissionsBtn) {
+      unlockMissionsBtn.addEventListener('click', () => {
+        if (this.missionSystem && typeof this.missionSystem.unlockAll === 'function') {
+          this.missionSystem.unlockAll();
+        }
+      });
+    }
+
+    // FIX: Wire missing 3-Star All button
+    const starMissionsBtn = q('#dbg-star-missions-btn');
+    if (starMissionsBtn) {
+      starMissionsBtn.addEventListener('click', () => {
+        if (this.missionSystem && typeof this.missionSystem.starAll === 'function') {
+          this.missionSystem.starAll();
+        }
+      });
+    }
+
+    // ── Save System Buttons ──
+    const forceSaveBtn = q('#dbg-force-save-btn');
+    if (forceSaveBtn) {
+      forceSaveBtn.addEventListener('click', async () => {
+        if (this.saveSystem) await this.saveSystem.saveActive();
+      });
+    }
+
+    const corruptSaveBtn = q('#dbg-corrupt-save-btn');
+    if (corruptSaveBtn) {
+      corruptSaveBtn.addEventListener('click', async () => {
+        if (this.saveSystem && typeof this.saveSystem.corruptActiveSaveForTesting === 'function') {
+          await this.saveSystem.corruptActiveSaveForTesting();
+        }
+      });
+    }
+
+    // FIX: Wire missing Wipe Save button
+    const wipeSaveBtn = q('#dbg-wipe-save-btn');
+    if (wipeSaveBtn) {
+      wipeSaveBtn.addEventListener('click', async () => {
+        if (this.saveSystem && typeof this.saveSystem.wipeAllSaves === 'function') {
+          await this.saveSystem.wipeAllSaves();
+          logger.info('DebugOverlay: All saves wiped.');
+        }
+      });
+    }
+
+    // ── Summoning Buttons ──
+    const addThreadsBtn = q('#dbg-add-threads-btn');
+    if (addThreadsBtn) {
+      addThreadsBtn.addEventListener('click', () => {
+        if (this.economySystem) {
+          this.economySystem.grant('astral_threads', 10000, 'debug_grant');
+        }
+      });
+    }
+
+    const summon1Btn = q('#dbg-summon-1-btn');
+    if (summon1Btn) {
+      summon1Btn.addEventListener('click', () => {
+        if (this.summoningSystem) {
+          const res = this.summoningSystem.performSummon(this.selectedBannerId, 1);
+          this.updateSummonResultText(res);
+        }
+      });
+    }
+
+    const summon10Btn = q('#dbg-summon-10-btn');
+    if (summon10Btn) {
+      summon10Btn.addEventListener('click', () => {
+        if (this.summoningSystem) {
+          const res = this.summoningSystem.performSummon(this.selectedBannerId, 10);
+          this.updateSummonResultText(res);
+        }
+      });
+    }
+  }
+
+  _wireEventBusSubscriptions() {
     this.eventBus.on(EventNames.STATS_UPDATED, (stats) => this.updateStats(stats));
     this.eventBus.on(EventNames.ENGINE_INITIALIZING, () => this.setStateBadge('INITIALIZING', 'badge-initializing'));
     this.eventBus.on(EventNames.ENGINE_READY, () => this.setStateBadge('READY', 'badge-ready'));
@@ -319,7 +493,6 @@ export class DebugOverlay {
     this.eventBus.on(EventNames.ENGINE_RESUMED, () => this.setStateBadge('RUNNING', 'badge-running'));
     this.eventBus.on(EventNames.ENGINE_ERROR, () => this.setStateBadge('ERROR', 'badge-error'));
 
-    // Scene transition event handlers
     this.eventBus.on(EventNames.SCENE_REQUESTED, () => this.setButtonsDisabled(true));
     this.eventBus.on(EventNames.SCENE_CHANGED, ({ toId }) => {
       this.setButtonsDisabled(false);
@@ -327,61 +500,51 @@ export class DebugOverlay {
     });
     this.eventBus.on(EventNames.SCENE_FAILED, ({ sceneId }) => {
       this.setButtonsDisabled(false);
-      if (this.sceneNameEl) {
-        this.sceneNameEl.textContent = `${sceneId} (FAILED)`;
-      }
+      if (this.sceneNameEl) this.sceneNameEl.textContent = `${sceneId} (FAILED)`;
     });
 
-    // Camera events
     this.eventBus.on(EventNames.CAMERA_MODE_CHANGED, ({ effectiveMode }) => {
       if (this.camModeEl) this.camModeEl.textContent = effectiveMode;
     });
 
-    // Input events
     this.eventBus.on(EventNames.INPUT_CONTEXT_CHANGED, ({ currentContext }) => {
       this.updateContextBadge(currentContext);
     });
-
     this.eventBus.on(EventNames.INPUT_HOVER, ({ objectId }) => {
       if (this.inputHoverEl) this.inputHoverEl.textContent = objectId;
     });
-
     this.eventBus.on(EventNames.INPUT_UNHOVER, () => {
       if (this.inputHoverEl) this.inputHoverEl.textContent = 'None';
     });
-
     this.eventBus.on(EventNames.INPUT_POINTER_MOVE, ({ ndcX, ndcY }) => {
       if (this.inputNdcEl) {
         this.inputNdcEl.textContent = `${ndcX.toFixed(2)}, ${ndcY.toFixed(2)}`;
       }
     });
 
-    // Roster & Economy & Summon events
     this.eventBus.on(EventNames.ROSTER_UPDATED, () => this.updateRosterDisplay());
     this.eventBus.on(EventNames.CURRENCY_CHANGED, () => this.updateSummonDisplay());
     this.eventBus.on(EventNames.SUMMON_PITY_UPDATED, () => this.updateSummonDisplay());
   }
 
+  // ─── Display Update Methods ───────────────────────────────────────────────
+
   updateSummonResultText(summonResponse) {
     if (!this.summonResultEl) return;
-
     if (!summonResponse.success) {
-      if (summonResponse.reason === 'insufficient_funds') {
-        this.summonResultEl.textContent = 'Insufficient Astral Threads!';
-      } else {
-        this.summonResultEl.textContent = 'Summon Failed';
-      }
+      this.summonResultEl.textContent = summonResponse.reason === 'insufficient_funds'
+        ? 'Insufficient Astral Threads!'
+        : 'Summon Failed';
       return;
     }
-
     const results = summonResponse.results;
     if (results.length === 1) {
-      const res = results[0];
-      const tag = res.isNew ? ' (NEW!)' : ` (+${res.duplicateShardsGranted} shards)`;
-      this.summonResultEl.textContent = `${res.heroName} [${res.rarity.toUpperCase()}]${tag}`;
+      const r = results[0];
+      const tag = r.isNew ? ' (NEW!)' : ` (+${r.duplicateShardsGranted} shards)`;
+      this.summonResultEl.textContent = `${r.heroName} [${r.rarity.toUpperCase()}]${tag}`;
     } else {
       const newCount = results.filter(r => r.isNew).length;
-      const highRarity = results.find(r => r.rarity === 'astral' || r.rarity === 'mythic' || r.rarity === 'radiant');
+      const highRarity = results.find(r => ['astral', 'mythic', 'radiant'].includes(r.rarity));
       const topHero = highRarity ? highRarity.heroName : results[0].heroName;
       this.summonResultEl.textContent = `x${results.length}: ${newCount} New (${topHero})`;
     }
@@ -394,10 +557,9 @@ export class DebugOverlay {
       if (this.currencyThreadsEl) this.currencyThreadsEl.textContent = `${threads.toLocaleString()} Threads`;
       if (this.currencyShardsEl) this.currencyShardsEl.textContent = `${shards.toLocaleString()} Shards`;
     }
-
     if (this.summoningSystem) {
       const pity = this.summoningSystem.getPityState(this.selectedBannerId);
-      if (this.pityCountEl) {
+      if (this.pityCountEl && pity) {
         const guaranteed = pity.guaranteedFeatured ? ' (50/50 GUARANTEED)' : '';
         this.pityCountEl.textContent = `Pulls: ${pity.pullsSinceLastHighRarity}/80${guaranteed}`;
       }
@@ -406,12 +568,10 @@ export class DebugOverlay {
 
   updateRosterDisplay() {
     if (!this.rosterSystem || !this.heroSystem) return;
-
     const roster = this.rosterSystem.getRoster();
     if (this.rosterCountEl) {
       this.rosterCountEl.textContent = `${roster.length} owned`;
     }
-
     if (this.rosterSummaryEl) {
       if (roster.length === 0) {
         this.rosterSummaryEl.textContent = 'None';
@@ -427,25 +587,19 @@ export class DebugOverlay {
   }
 
   setButtonsDisabled(disabled) {
-    this.sceneButtons.forEach(btn => {
-      btn.disabled = disabled;
-    });
+    this.sceneButtons.forEach(btn => { btn.disabled = disabled; });
   }
 
   updateActiveSceneButton(activeId) {
-    if (this.sceneNameEl) {
-      this.sceneNameEl.textContent = activeId;
-    }
+    if (this.sceneNameEl) this.sceneNameEl.textContent = activeId;
     this.sceneButtons.forEach(btn => {
-      const btnId = btn.getAttribute('data-scene');
-      btn.classList.toggle('active', btnId === activeId);
+      btn.classList.toggle('active', btn.getAttribute('data-scene') === activeId);
     });
   }
 
   updateContextBadge(context) {
     if (!this.inputContextBadgeEl) return;
     this.inputContextBadgeEl.textContent = context;
-
     if (context === InputContexts.WORLD) {
       this.inputContextBadgeEl.className = 'debug-badge badge-world';
     } else if (context === InputContexts.UI_MODAL) {
@@ -457,7 +611,7 @@ export class DebugOverlay {
 
   setRendererInfo(webglInfo) {
     if (this.webglVerEl) {
-      this.webglVerEl.textContent = `WebGL ${webglInfo.version} (${webglInfo.renderer.substring(0, 16)}...)`;
+      this.webglVerEl.textContent = `WebGL ${webglInfo.version} (${(webglInfo.renderer || '').substring(0, 16)}...)`;
     }
   }
 
@@ -470,11 +624,8 @@ export class DebugOverlay {
 
   updateStats(stats) {
     const now = performance.now();
-    if (now - this.lastUpdate < AppConfig.DEBUG_UPDATE_INTERVAL * 1000) {
-      return;
-    }
+    if (now - this.lastUpdate < AppConfig.DEBUG_UPDATE_INTERVAL * 1000) return;
     this.lastUpdate = now;
-
     if (this.isCollapsed) return;
 
     if (this.fpsValueEl) this.fpsValueEl.textContent = `${stats.fps} FPS`;
@@ -487,7 +638,6 @@ export class DebugOverlay {
       this.sceneNameEl.textContent = stats.activeSceneId;
     }
 
-    // Camera Rig Status Pull
     if (this.cameraRig) {
       const rigState = this.cameraRig.getRigState();
       if (this.camModeEl) this.camModeEl.textContent = rigState.effectiveMode;
@@ -502,7 +652,6 @@ export class DebugOverlay {
       }
     }
 
-    // Input Status Pull
     if (this.inputManager) {
       this.updateContextBadge(this.inputManager.getContext());
       const hover = this.inputManager.getHoveredObject();
@@ -511,7 +660,6 @@ export class DebugOverlay {
       }
     }
 
-    // Roster & Summon Status Pull
     this.updateRosterDisplay();
     this.updateSummonDisplay();
   }
@@ -520,15 +668,11 @@ export class DebugOverlay {
     this.isCollapsed = !this.isCollapsed;
     this.element.classList.toggle('collapsed', this.isCollapsed);
     const icon = this.element.querySelector('#debug-toggle-icon');
-    if (icon) {
-      icon.textContent = this.isCollapsed ? '[ + ]' : '[ — ]';
-    }
+    if (icon) icon.textContent = this.isCollapsed ? '[ + ]' : '[ — ]';
   }
 
   onKeyDown(e) {
-    if (e.code === 'Backquote') {
-      this.toggleCollapse();
-    }
+    if (e.code === 'Backquote') this.toggleCollapse();
   }
 
   getElement() {

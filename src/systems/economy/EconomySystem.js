@@ -21,6 +21,22 @@ export class EconomySystem {
     logger.info('EconomySystem initialized.');
   }
 
+  listCurrencies() {
+    return Array.from(this.currenciesMap.values());
+  }
+
+  collectSaveState() {
+    return this.sliceHandle.get();
+  }
+
+  applySaveState(state) {
+    if (state && typeof state === 'object') {
+      this.sliceHandle.update((draft) => {
+        Object.assign(draft, state);
+      }, 'hydrate_economy');
+    }
+  }
+
   getCurrencyDef(currencyId) {
     return this.currenciesMap.get(currencyId) || null;
   }

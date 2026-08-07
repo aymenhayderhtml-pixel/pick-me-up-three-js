@@ -1,0 +1,16 @@
+[
+  {
+    "id": "gen.aether_conduit",
+    "name": "Aether Conduit",
+    "currencyId": "aether_flux",
+    "baseRatePerSecond": 0.5,
+    "spireLevelRequirement": 1
+  },
+  {
+    "id": "gen.remnant_harvester",
+    "name": "Remnant Harvester",
+    "currencyId": "item.hollow_remnant",
+    "baseRatePerSecond": 0.005,
+    "spireLevelRequirement": 1
+  }
+]

@@ -1,0 +1,310 @@
+{
+  "v2": {
+    "spire": {
+      "anchor": { "x": 50, "y": 52 },
+      "radius": 65
+    },
+    "districts": [
+      {
+        "id": "loom_chamber",
+        "label": "LOOM CHAMBER",
+        "subtitle": "Endless Summons & Portal",
+        "icon": "🌀",
+        "targetState": "SUMMONING",
+        "anchor": { "x": 26, "y": 38 },
+        "zoom": 1.6,
+        "plaqueTier": 1
+      },
+      {
+        "id": "echo_halls",
+        "label": "ECHO HALLS",
+        "subtitle": "Hero Roster & Ascension",
+        "icon": "🏛️",
+        "targetState": "ROSTER",
+        "anchor": { "x": 74, "y": 38 },
+        "zoom": 1.6,
+        "plaqueTier": 1
+      },
+      {
+        "id": "landing_shard",
+        "label": "LANDING SHARD",
+        "subtitle": "Fractured Realms Campaign",
+        "icon": "🧭",
+        "targetState": "CAMPAIGN",
+        "anchor": { "x": 50, "y": 25 },
+        "zoom": 1.5,
+        "plaqueTier": 1
+      },
+      {
+        "id": "training_yard",
+        "label": "TRAINING YARD",
+        "subtitle": "Formation & Combat Synergy",
+        "icon": "⚔️",
+        "targetState": "FORMATION",
+        "anchor": { "x": 22, "y": 72 },
+        "zoom": 1.5,
+        "plaqueTier": 2
+      },
+      {
+        "id": "starforge_vault",
+        "label": "STARFORGE VAULT",
+        "subtitle": "Equipment & Artifact Forging",
+        "icon": "⚒️",
+        "targetState": "INVENTORY",
+        "anchor": { "x": 78, "y": 72 },
+        "zoom": 1.5,
+        "plaqueTier": 2
+      },
+      {
+        "id": "conduit_gardens",
+        "label": "CONDUIT GARDENS",
+        "subtitle": "Flux Generators & Expeditions",
+        "icon": "🌱",
+        "action": "drawer",
+        "anchor": { "x": 50, "y": 82 },
+        "zoom": 1.4,
+        "plaqueTier": 2
+      }
+    ],
+    "waypoints": {
+      "landing": [50, 25],
+      "loom": [26, 38],
+      "halls": [74, 38],
+      "spire": [50, 52],
+      "yard": [22, 72],
+      "starforge": [78, 72],
+      "gardens": [50, 82],
+      "w1": [38, 30],
+      "w2": [62, 30],
+      "w3": [18, 55],
+      "w4": [82, 55],
+      "w5": [36, 77],
+      "w6": [64, 77]
+    },
+    "inwardPaths": [
+      [[50, 25], [38, 30], [50, 52]],
+      [[26, 38], [38, 30], [50, 52]],
+      [[74, 38], [62, 30], [50, 52]],
+      [[22, 72], [18, 55], [38, 30], [50, 52]],
+      [[78, 72], [82, 55], [62, 30], [50, 52]],
+      [[50, 82], [36, 77], [18, 55], [50, 52]],
+      [[50, 82], [64, 77], [82, 55], [50, 52]]
+    ]
+  },
+  "v3": {
+    "spire": {
+      "anchor": { "x": 50, "y": 50 },
+      "radius": 65
+    },
+    "districts": [
+      {
+        "id": "loom_chamber",
+        "label": "LOOM CHAMBER",
+        "subtitle": "Endless Summons & Portal",
+        "icon": "🌀",
+        "targetState": "SUMMONING",
+        "anchor": { "x": 26, "y": 38 },
+        "zoom": 1.6,
+        "plaqueTier": 1
+      },
+      {
+        "id": "echo_halls",
+        "label": "ECHO HALLS",
+        "subtitle": "Hero Roster & Ascension",
+        "icon": "🏛️",
+        "targetState": "ROSTER",
+        "anchor": { "x": 74, "y": 38 },
+        "zoom": 1.6,
+        "plaqueTier": 1
+      },
+      {
+        "id": "landing_shard",
+        "label": "LANDING SHARD",
+        "subtitle": "Fractured Realms Campaign",
+        "icon": "🧭",
+        "targetState": "CAMPAIGN",
+        "anchor": { "x": 50, "y": 24 },
+        "zoom": 1.5,
+        "plaqueTier": 1
+      },
+      {
+        "id": "training_yard",
+        "label": "TRAINING YARD",
+        "subtitle": "Formation & Combat Synergy",
+        "icon": "⚔️",
+        "targetState": "FORMATION",
+        "anchor": { "x": 22, "y": 70 },
+        "zoom": 1.5,
+        "plaqueTier": 2
+      },
+      {
+        "id": "starforge_vault",
+        "label": "STARFORGE VAULT",
+        "subtitle": "Equipment & Artifact Forging",
+        "icon": "⚒️",
+        "targetState": "INVENTORY",
+        "anchor": { "x": 78, "y": 70 },
+        "zoom": 1.5,
+        "plaqueTier": 2
+      },
+      {
+        "id": "conduit_gardens",
+        "label": "CONDUIT GARDENS",
+        "subtitle": "Flux Generators & Expeditions",
+        "icon": "🌱",
+        "action": "drawer",
+        "anchor": { "x": 50, "y": 82 },
+        "zoom": 1.4,
+        "plaqueTier": 2
+      }
+    ],
+    "waypoints": {
+      "landing": [50, 24],
+      "loom": [26, 38],
+      "halls": [74, 38],
+      "spire": [50, 50],
+      "yard": [22, 70],
+      "starforge": [78, 70],
+      "gardens": [50, 82],
+      "w1": [38, 30],
+      "w2": [62, 30],
+      "w3": [18, 55],
+      "w4": [82, 55],
+      "w5": [36, 77],
+      "w6": [64, 77]
+    },
+    "inwardPaths": [
+      [[50, 24], [38, 30], [50, 50]],
+      [[26, 38], [38, 30], [50, 50]],
+      [[74, 38], [62, 30], [50, 50]],
+      [[22, 70], [18, 55], [38, 30], [50, 50]],
+      [[78, 70], [82, 55], [62, 30], [50, 50]],
+      [[50, 82], [36, 77], [18, 55], [50, 50]],
+      [[50, 82], [64, 77], [82, 55], [50, 50]]
+    ]
+  },
+  "spire": {
+    "anchor": { "x": 50, "y": 50 },
+    "radius": 65
+  },
+  "districts": [
+    {
+      "id": "loom_chamber",
+      "label": "LOOM CHAMBER",
+      "subtitle": "Endless Summons & Portal",
+      "icon": "🌀",
+      "targetState": "SUMMONING",
+      "anchor": { "x": 26, "y": 38 },
+      "zoom": 1.6,
+      "plaqueTier": 1
+    },
+    {
+      "id": "echo_halls",
+      "label": "ECHO HALLS",
+      "subtitle": "Hero Roster & Ascension",
+      "icon": "🏛️",
+      "targetState": "ROSTER",
+      "anchor": { "x": 74, "y": 38 },
+      "zoom": 1.6,
+      "plaqueTier": 1
+    },
+    {
+      "id": "landing_shard",
+      "label": "LANDING SHARD",
+      "subtitle": "Fractured Realms Campaign",
+      "icon": "🧭",
+      "targetState": "CAMPAIGN",
+      "anchor": { "x": 50, "y": 24 },
+      "zoom": 1.5,
+      "plaqueTier": 1
+    },
+    {
+      "id": "training_yard",
+      "label": "TRAINING YARD",
+      "subtitle": "Formation & Combat Synergy",
+      "icon": "⚔️",
+      "targetState": "FORMATION",
+      "anchor": { "x": 22, "y": 70 },
+      "zoom": 1.5,
+      "plaqueTier": 2
+    },
+    {
+      "id": "starforge_vault",
+      "label": "STARFORGE VAULT",
+      "subtitle": "Equipment & Artifact Forging",
+      "icon": "⚒️",
+      "targetState": "INVENTORY",
+      "anchor": { "x": 78, "y": 70 },
+      "zoom": 1.5,
+      "plaqueTier": 2
+    },
+    {
+      "id": "conduit_gardens",
+      "label": "CONDUIT GARDENS",
+      "subtitle": "Flux Generators & Expeditions",
+      "icon": "🌱",
+      "action": "drawer",
+      "anchor": { "x": 50, "y": 82 },
+      "zoom": 1.4,
+      "plaqueTier": 2
+    }
+  ],
+  "waypoints": {
+    "landing": [50, 24],
+    "loom": [26, 38],
+    "halls": [74, 38],
+    "spire": [50, 50],
+    "yard": [22, 70],
+    "starforge": [78, 70],
+    "gardens": [50, 82],
+    "w1": [38, 30],
+    "w2": [62, 30],
+    "w3": [18, 55],
+    "w4": [82, 55],
+    "w5": [36, 77],
+    "w6": [64, 77]
+  },
+  "inwardPaths": [
+    [[50, 24], [38, 30], [50, 50]],
+    [[26, 38], [38, 30], [50, 50]],
+    [[74, 38], [62, 30], [50, 50]],
+    [[22, 70], [18, 55], [38, 30], [50, 50]],
+    [[78, 70], [82, 55], [62, 30], [50, 50]],
+    [[50, 82], [36, 77], [18, 55], [50, 50]],
+    [[50, 82], [64, 77], [82, 55], [50, 50]]
+  ],
+  "prosperity": [
+    { "tier": 0, "name": "Faint Haven", "overlays": [] },
+    {
+      "tier": 1,
+      "name": "Lit Haven",
+      "overlays": [
+        { "type": "window_light", "x": 26, "y": 36, "hue": "#e5b849" },
+        { "type": "window_light", "x": 74, "y": 36, "hue": "#e5b849" }
+      ]
+    },
+    {
+      "tier": 2,
+      "name": "Gleaming Haven",
+      "overlays": [
+        { "type": "window_light", "x": 26, "y": 36, "hue": "#e5b849" },
+        { "type": "window_light", "x": 74, "y": 36, "hue": "#e5b849" },
+        { "type": "banner", "x": 50, "y": 23, "hue": "#38bdf8" },
+        { "type": "plaza_crowd", "x": 50, "y": 55, "count": 4 }
+      ]
+    },
+    {
+      "tier": 3,
+      "name": "Astral Haven",
+      "overlays": [
+        { "type": "window_light", "x": 26, "y": 36, "hue": "#e5b849" },
+        { "type": "window_light", "x": 74, "y": 36, "hue": "#e5b849" },
+        { "type": "banner", "x": 50, "y": 23, "hue": "#38bdf8" },
+        { "type": "banner", "x": 22, "y": 70, "hue": "#f59e0b" },
+        { "type": "banner", "x": 78, "y": 70, "hue": "#10b981" },
+        { "type": "plaza_crowd", "x": 50, "y": 55, "count": 8 },
+        { "type": "garland_lights", "x": 50, "y": 50, "hue": "#e5b849" }
+      ]
+    }
+  ]
+}

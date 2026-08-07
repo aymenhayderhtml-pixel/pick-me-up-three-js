@@ -39,11 +39,72 @@ export const EventNames = Object.freeze({
   INPUT_HOVER: 'input:hover',
   INPUT_UNHOVER: 'input:unhover',
   INPUT_CONTEXT_CHANGED: 'input:context-changed',
+  INPUT_DRAG_START: 'input:drag-start',
+  INPUT_DRAG_MOVE: 'input:drag-move',
+  INPUT_DRAG_END: 'input:drag-end',
 
   // Hero & Roster Events
   HERO_ACQUIRED: 'hero:acquired',
   HERO_LEVELED_UP: 'hero:leveled-up',
   HERO_FAVORITE_TOGGLED: 'hero:favorite-toggled',
   ROSTER_UPDATED: 'roster:updated',
-  STATE_CHANGED: 'state:changed'
+  STATE_CHANGED: 'state:changed',
+
+  // Economy & Summoning Events
+  CURRENCY_CHANGED: 'currency:changed',
+  SUMMON_REQUESTED: 'summon:requested',
+  SUMMON_COMPLETED: 'summon:completed',
+  SUMMON_PITY_UPDATED: 'summon:pity-updated',
+
+  // Inventory & Equipment Events
+  ITEM_ACQUIRED: 'item:acquired',
+  ITEM_CONSUMED: 'item:consumed',
+  INVENTORY_UPDATED: 'inventory:updated',
+  EQUIPMENT_GRANTED: 'equipment:granted',
+  EQUIPMENT_EQUIPPED: 'equipment:equipped',
+  EQUIPMENT_UNEQUIPPED: 'equipment:unequipped',
+  EQUIPMENT_ENHANCED: 'equipment:enhanced',
+  EQUIPMENT_SCRAPPED: 'equipment:scrapped',
+
+  // Formation & Combat Events
+  FORMATION_UPDATED: 'formation:updated',
+  COMBAT_STARTED: 'combat:started',
+  COMBAT_TURN_RESOLVED: 'combat:turn-resolved',
+  COMBAT_UNIT_DIED: 'combat:unit-died',
+  COMBAT_VICTORY: 'combat:victory',
+  COMBAT_DEFEAT: 'combat:defeat',
+  COMBAT_ABORTED: 'combat:aborted',
+
+  // Idle & Expedition Events
+  IDLE_CALCULATED: 'idle:calculated',
+  IDLE_CLAIMED: 'idle:claimed',
+  EXPEDITION_STARTED: 'expedition:started',
+  EXPEDITION_COMPLETED: 'expedition:completed',
+  EXPEDITION_CLAIMED: 'expedition:claimed',
+
+  // Mission & Campaign Progression Events
+  MISSION_UNLOCKED: 'mission:unlocked',
+  MISSION_STARTED: 'mission:started',
+  MISSION_COMPLETED: 'mission:completed',
+  MISSION_FAILED: 'mission:failed',
+
+  // Save System & Settings Events
+  SAVE_STARTED: 'save:started',
+  SAVE_COMPLETED: 'save:completed',
+  SAVE_FAILED: 'save:failed',
+  SAVE_RECOVERED: 'save:corruption-recovered',
+  SETTINGS_UPDATED: 'settings:updated',
+
+
+  // Game Navigation & UI Modal Events
+
+
+
+
+
+  STATE_ENTERED: 'state:entered',
+  STATE_EXITED: 'state:exited',
+  STATE_TRANSITION_DENIED: 'state:transition-denied',
+  UI_MODAL_OPENED: 'ui:modal-opened',
+  UI_MODAL_CLOSED: 'ui:modal-closed'
 });

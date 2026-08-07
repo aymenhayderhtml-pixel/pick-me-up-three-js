@@ -8,7 +8,8 @@ export class LoomAttunement {
 
     // Register summoning slice in StateStore
     this.sliceHandle = this.stateStore.registerSlice('summoning', {
-      pityStates: {}
+      pityStates: {},
+      history: []
     });
 
     logger.info('LoomAttunement initialized.');
@@ -23,7 +24,12 @@ export class LoomAttunement {
     };
   }
 
-  calculateRarityRoll(bannerDef) {
+  getPullsSinceLastHighRarity(bannerId = 'standard_loom') {
+    const pity = this.getPityState(bannerId);
+    return pity ? pity.pullsSinceLastHighRarity : 0;
+  }
+
+  calculateRarityRoll(bannerDef, randomFn = Math.random) {
     const pity = this.getPityState(bannerDef.id);
     const rules = bannerDef.pityRules || { softPityStart: 60, hardPityGuarantee: 80 };
     const pulls = pity.pullsSinceLastHighRarity;
@@ -31,7 +37,7 @@ export class LoomAttunement {
     // Hard Pity Guarantee at pull 80 (pullsSinceLastHighRarity === 79)
     if (pulls >= rules.hardPityGuarantee - 1) {
       // 80% Astral, 20% Mythic
-      return Math.random() < 0.8 ? 'astral' : 'mythic';
+      return randomFn() < 0.8 ? 'astral' : 'mythic';
     }
 
     // Copy base weights
@@ -50,7 +56,7 @@ export class LoomAttunement {
     let totalWeight = 0;
     Object.values(weights).forEach(w => { totalWeight += w; });
 
-    let roll = Math.random() * totalWeight;
+    let roll = randomFn() * totalWeight;
     for (const [rarity, weight] of Object.entries(weights)) {
       if (roll < weight) {
         return rarity;
@@ -60,6 +66,7 @@ export class LoomAttunement {
 
     return 'faint';
   }
+
 
   updatePityState(bannerId, rolledRarity, isFeatured = false) {
     const isHighRarity = (rolledRarity === 'astral' || rolledRarity === 'mythic');

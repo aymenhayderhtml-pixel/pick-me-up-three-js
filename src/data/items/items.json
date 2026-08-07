@@ -1,0 +1,18 @@
+[
+  {
+    "id": "item.hollow_remnant",
+    "name": "Hollow Remnant",
+    "category": "material",
+    "rarity": "faint",
+    "description": "Scrap metal unmade from salvaged relics and broken star-bronze constructs.",
+    "iconGlyph": "⚙️"
+  },
+  {
+    "id": "item.veiled_essence",
+    "name": "Veiled Essence",
+    "category": "material",
+    "rarity": "gleaming",
+    "description": "Crystallized thread-gold dust harvested from lumen-bramble flora.",
+    "iconGlyph": "🔮"
+  }
+]

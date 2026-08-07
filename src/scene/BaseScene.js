@@ -38,6 +38,12 @@ export class BaseScene {
     );
   }
 
+  get lightsGroup() { return this.groups.lights; }
+  get entitiesGroup() { return this.groups.entities; }
+  get environmentGroup() { return this.groups.environment; }
+  get effectsGroup() { return this.groups.effects; }
+  get debugGroup() { return this.groups.debug; }
+
   // Lifecycle Hooks (Subclasses override as needed)
   async onLoad(context) {
     this.context = context;

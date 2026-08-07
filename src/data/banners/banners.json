@@ -4,6 +4,7 @@
     "name": "Standard Loom",
     "costCurrencyId": "astral_threads",
     "costAmount": 100,
+    "tenPullGuarantee": "radiant",
     "rates": [
       { "rarity": "faint", "weight": 500 },
       { "rarity": "gleaming", "weight": 350 },
@@ -23,6 +24,7 @@
     "name": "Featured Dawn Loom",
     "costCurrencyId": "astral_threads",
     "costAmount": 100,
+    "tenPullGuarantee": "radiant",
     "rates": [
       { "rarity": "faint", "weight": 500 },
       { "rarity": "gleaming", "weight": 350 },

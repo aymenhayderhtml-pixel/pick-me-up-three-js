@@ -15,7 +15,13 @@ export class RenderSurface {
     this.onContextLost = this.onContextLost.bind(this);
     this.onContextRestored = this.onContextRestored.bind(this);
 
+    this.renderEnabled = true;
     this.init();
+  }
+
+  setRenderEnabled(enabled) {
+    this.renderEnabled = !!enabled;
+    logger.debug(`RenderSurface: 3D Rendering ${this.renderEnabled ? 'ENABLED' : 'PAUSED'}.`);
   }
 
   init() {
@@ -54,7 +60,7 @@ export class RenderSurface {
   }
 
   render(scene, camera) {
-    if (this.isContextLost || !this.renderer) return;
+    if (this.isContextLost || !this.renderer || !this.renderEnabled) return;
     this.renderer.render(scene, camera);
   }
 
