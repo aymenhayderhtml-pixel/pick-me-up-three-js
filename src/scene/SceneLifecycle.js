@@ -1,0 +1,9 @@
+export const SceneLifecycle = Object.freeze({
+  REGISTERED: 'REGISTERED',
+  LOADING: 'LOADING',
+  READY: 'READY',
+  ACTIVE: 'ACTIVE',
+  BACKGROUND: 'BACKGROUND',
+  UNLOADING: 'UNLOADING',
+  DISPOSED: 'DISPOSED'
+});
