@@ -66,6 +66,7 @@ export class BaseScene {
   getCameraFraming() {
     // Default camera framing request
     return {
+      mode: 'STATIC',
       position: [0, 4, 8],
       lookAt: [0, 0, 0],
       fov: 60,
@@ -73,6 +74,7 @@ export class BaseScene {
       far: 1000
     };
   }
+
 
   // SceneManager internal state mutator
   _setState(newState) {

@@ -2,7 +2,7 @@ import { SceneIds } from '@/config/SceneIds.js';
 
 export const AppConfig = Object.freeze({
   TITLE: 'Aetherfall: Endless Summons',
-  VERSION: '0.2.0',
+  VERSION: '0.5.0',
   TARGET_FPS: 60,
   MAX_DELTA_TIME: 0.1, // Max delta clamp 100ms
   CANVAS_CONTAINER_ID: 'canvas-container',
@@ -14,11 +14,17 @@ export const AppConfig = Object.freeze({
     NEAR: 0.1,
     FAR: 1000,
     POSITION: [0, 4, 8],
-    LOOK_AT: [0, 0, 0]
+    LOOK_AT: [0, 0, 0],
+    blendSeconds: 0.6,
+    orbitSpeedRadPerSec: 0.05,
+    reducedMotionCut: true
   },
   scenes: {
     defaultSceneId: SceneIds.DIAGNOSTIC,
     resetEnvironmentOnActivate: true
+  },
+  input: {
+    raycastThrottleHz: 60
   },
   debug: {
     sceneSwitcherEnabled: true

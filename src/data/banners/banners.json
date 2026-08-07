@@ -1,0 +1,40 @@
+[
+  {
+    "id": "standard_loom",
+    "name": "Standard Loom",
+    "costCurrencyId": "astral_threads",
+    "costAmount": 100,
+    "rates": [
+      { "rarity": "faint", "weight": 500 },
+      { "rarity": "gleaming", "weight": 350 },
+      { "rarity": "radiant", "weight": 100 },
+      { "rarity": "astral", "weight": 40 },
+      { "rarity": "mythic", "weight": 10 }
+    ],
+    "featuredHeroIds": [],
+    "pityRules": {
+      "softPityStart": 60,
+      "hardPityGuarantee": 80,
+      "featuredGuaranteeChance": 0.0
+    }
+  },
+  {
+    "id": "featured_dawn_loom",
+    "name": "Featured Dawn Loom",
+    "costCurrencyId": "astral_threads",
+    "costAmount": 100,
+    "rates": [
+      { "rarity": "faint", "weight": 500 },
+      { "rarity": "gleaming", "weight": 350 },
+      { "rarity": "radiant", "weight": 100 },
+      { "rarity": "astral", "weight": 40 },
+      { "rarity": "mythic", "weight": 10 }
+    ],
+    "featuredHeroIds": ["hero.sable_dawn_knot"],
+    "pityRules": {
+      "softPityStart": 60,
+      "hardPityGuarantee": 80,
+      "featuredGuaranteeChance": 0.5
+    }
+  }
+]

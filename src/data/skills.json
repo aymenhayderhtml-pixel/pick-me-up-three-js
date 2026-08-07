@@ -1,0 +1,74 @@
+[
+  {
+    "id": "skill.vanguard_shield_bash",
+    "name": "Shield Bash",
+    "type": "active",
+    "description": "Strikes target enemy with a heavy shield, dealing 120% ATK damage and stunning for 1 turn."
+  },
+  {
+    "id": "skill.vanguard_lumen_wall",
+    "name": "Lumen Wall",
+    "type": "ultimate",
+    "description": "Erects a thread-gold luminous barrier that grants 25% DEF shield to all allies."
+  },
+  {
+    "id": "skill.artificer_star_bolt",
+    "name": "Star Bolt",
+    "type": "active",
+    "description": "Fires a concentrated bronze projectile dealing 140% ATK damage."
+  },
+  {
+    "id": "skill.artificer_turret_deploy",
+    "name": "Turret Deploy",
+    "type": "ultimate",
+    "description": "Deploys an automated clockwork turret providing fire support for 3 turns."
+  },
+  {
+    "id": "skill.shadow_veil_step",
+    "name": "Veil Step",
+    "type": "active",
+    "description": "Teleports behind target, dealing 210% ATK critical damage."
+  },
+  {
+    "id": "skill.shadow_silent_execution",
+    "name": "Silent Execution",
+    "type": "ultimate",
+    "description": "Unleashes a barrage of shadow blades dealing 350% ATK single-target damage."
+  },
+  {
+    "id": "skill.warden_mending_hymn",
+    "name": "Mending Hymn",
+    "type": "active",
+    "description": "Restores 18% max HP to the lowest-health ally."
+  },
+  {
+    "id": "skill.warden_sanctuary",
+    "name": "Sanctuary",
+    "type": "ultimate",
+    "description": "Channels thread-singing light, healing all allies for 30% max HP."
+  },
+  {
+    "id": "skill.striker_blade_flurry",
+    "name": "Blade Flurry",
+    "type": "active",
+    "description": "Slashes target 3 times, dealing 45% ATK per hit."
+  },
+  {
+    "id": "skill.mystic_drowned_surge",
+    "name": "Drowned Surge",
+    "type": "ultimate",
+    "description": "Summons a tidal wave dealing 160% ATK damage to all enemies."
+  },
+  {
+    "id": "skill.oracle_foresight",
+    "name": "Cosmic Foresight",
+    "type": "active",
+    "description": "Increases turn speed of all allies by 15% for 2 turns."
+  },
+  {
+    "id": "skill.oracle_time_fracture",
+    "name": "Time Fracture",
+    "type": "ultimate",
+    "description": "Rewinds time to restore cooldowns of the highest ATK ally."
+  }
+]

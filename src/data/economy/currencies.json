@@ -1,0 +1,23 @@
+[
+  {
+    "id": "astral_threads",
+    "name": "Astral Threads",
+    "category": "summon",
+    "cap": 999999,
+    "iconReference": "icon:astral_threads"
+  },
+  {
+    "id": "loom_shards",
+    "name": "Loom Shards",
+    "category": "exchange",
+    "cap": 999999,
+    "iconReference": "icon:loom_shards"
+  },
+  {
+    "id": "aether_flux",
+    "name": "Aether Flux",
+    "category": "idle",
+    "cap": 99999999,
+    "iconReference": "icon:aether_flux"
+  }
+]

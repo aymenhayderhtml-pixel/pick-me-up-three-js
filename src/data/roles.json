@@ -1,0 +1,37 @@
+[
+  {
+    "id": "vanguard",
+    "name": "Vanguard",
+    "description": "Frontline tanks specializing in defense and taunts."
+  },
+  {
+    "id": "artificer",
+    "name": "Artificer",
+    "description": "Utility specialists deploying area control constructs."
+  },
+  {
+    "id": "shadow",
+    "name": "Shadow",
+    "description": "High-burst single-target stealth assassins."
+  },
+  {
+    "id": "warden",
+    "name": "Warden",
+    "description": "Support healers and protective barrier weavers."
+  },
+  {
+    "id": "striker",
+    "name": "Striker",
+    "description": "Sustained physical damage dealers."
+  },
+  {
+    "id": "mystic",
+    "name": "Mystic",
+    "description": "Elemental area-of-effect damage casters."
+  },
+  {
+    "id": "oracle",
+    "name": "Oracle",
+    "description": "Cosmic manipulators of time and turn order."
+  }
+]

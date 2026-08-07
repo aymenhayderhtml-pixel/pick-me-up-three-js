@@ -1,0 +1,27 @@
+[
+  {
+    "id": "dawnforge_vanguard",
+    "name": "Dawnforge Vanguard",
+    "lore": "Defenders of the thread-gold light, forging order out of Eryndor's shattered remnants."
+  },
+  {
+    "id": "ironstar_syndicate",
+    "name": "Ironstar Syndicate",
+    "lore": "Master artificers who harness ancient clockwork mechanisms and star-bronze furnaces."
+  },
+  {
+    "id": "nightveil_choir",
+    "name": "Nightveil Choir",
+    "lore": "Keepers of the shadow veil, singing silent hymns to the forgotten void."
+  },
+  {
+    "id": "wildroot_circle",
+    "name": "Wildroot Circle",
+    "lore": "Guardians of the lumen-bramble, channeling living thread-singing flora."
+  },
+  {
+    "id": "astral_court",
+    "name": "Astral Court",
+    "lore": "High omens of the cosmic spire, wielding pure celestial shard power."
+  }
+]

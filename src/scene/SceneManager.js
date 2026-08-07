@@ -150,11 +150,12 @@ export class SceneManager {
     }
 
     // Activate Target Scene
+    const isFirstActivation = !previousScene;
     this.activeScene = targetScene;
     this.renderScene.add(targetScene.root);
 
     // Apply Camera Framing Request
-    this.applyCameraFraming(targetScene.getCameraFraming());
+    this.applyCameraFraming(targetScene.getCameraFraming(), isFirstActivation);
 
     targetScene.onActivate(context);
     targetScene._setState(SceneLifecycle.ACTIVE);
@@ -175,8 +176,15 @@ export class SceneManager {
     return true;
   }
 
-  applyCameraFraming(framing) {
+  applyCameraFraming(framing, isFirstActivation = false) {
     if (!framing) return;
+
+    if (this.cameraProvider && typeof this.cameraProvider.adoptFraming === 'function') {
+      this.cameraProvider.adoptFraming(framing, { firstActivation: isFirstActivation });
+      return;
+    }
+
+    // Defensive Fallback for provisional camera
     const camera = this.getActiveCamera();
     if (!camera) return;
 
@@ -189,22 +197,33 @@ export class SceneManager {
   }
 
   update(delta, elapsed) {
+    // 1. Update Active Scene
     if (this.activeScene && this.activeScene.state === SceneLifecycle.ACTIVE) {
       this.activeScene.onUpdate(delta, elapsed);
+    }
+
+    // 2. Update Camera Provider (Rig advances blending and orbital drift)
+    if (this.cameraProvider && typeof this.cameraProvider.onFrame === 'function') {
+      this.cameraProvider.onFrame(delta);
     }
   }
 
   resize(viewport) {
-    const camera = this.getActiveCamera();
-    if (camera && camera.isPerspectiveCamera) {
-      camera.aspect = viewport.aspectRatio;
-      camera.updateProjectionMatrix();
+    if (this.cameraProvider && typeof this.cameraProvider.resize === 'function') {
+      this.cameraProvider.resize(viewport);
+    } else {
+      const camera = this.getActiveCamera();
+      if (camera && camera.isPerspectiveCamera) {
+        camera.aspect = viewport.aspectRatio;
+        camera.updateProjectionMatrix();
+      }
     }
 
     if (this.activeScene && this.activeScene.state === SceneLifecycle.ACTIVE) {
       this.activeScene.onResize(viewport);
     }
   }
+
 
   disposeAll() {
     if (this.activeScene) {

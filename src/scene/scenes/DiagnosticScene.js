@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BaseScene } from '@/scene/BaseScene.js';
 import { SceneIds } from '@/config/SceneIds.js';
+import { CameraModes } from '@/camera/CameraModes.js';
 
 export class DiagnosticScene extends BaseScene {
   constructor() {
@@ -57,7 +58,6 @@ export class DiagnosticScene extends BaseScene {
 
   onActivate(context) {
     super.onActivate(context);
-    // Set atmosphere for Diagnostic Scene
     if (context.renderScene) {
       context.renderScene.background = new THREE.Color(0x07090e);
       context.renderScene.fog = new THREE.FogExp2(0x07090e, 0.04);
@@ -78,6 +78,7 @@ export class DiagnosticScene extends BaseScene {
 
   getCameraFraming() {
     return {
+      mode: CameraModes.STATIC,
       position: [0, 4, 8],
       lookAt: [0, 0, 0],
       fov: 60,
