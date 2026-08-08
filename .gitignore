@@ -1,6 +1,1 @@
-node_modules/
-dist/
-.DS_Store
-*.log
-.vscode/
-.idea/
+(src/styles/main.css)
