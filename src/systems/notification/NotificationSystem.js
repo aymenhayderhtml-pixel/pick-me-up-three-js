@@ -18,6 +18,16 @@ export class NotificationSystem {
     logger.info('NotificationSystem initialized.');
   }
 
+  show(message, priority = 'medium') {
+    const priorityMap = {
+      'low': 'LOW',
+      'medium': 'MEDIUM',
+      'high': 'HIGH'
+    };
+    const mappedPriority = priorityMap[priority?.toLowerCase()] || 'MEDIUM';
+    this.notify(message, mappedPriority);
+  }
+
   notify(message, priority = 'MEDIUM', ttlMs = 3500) {
     this.toastStack.notify(message, priority, ttlMs);
   }

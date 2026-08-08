@@ -63,9 +63,6 @@ export class HavenCamera {
     this._mediaQuery = null;
     this._onMediaChange = this._onMediaChange.bind(this);
     this._initReducedMotionListener();
-
-    // ── Bound Animation Loop ──
-    this._idleLoop = this._idleLoop.bind(this);
   }
 
   // ─── Reduced Motion ─────────────────────────────────────────────────────────
