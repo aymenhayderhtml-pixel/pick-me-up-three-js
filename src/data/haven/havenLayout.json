@@ -7,7 +7,7 @@
     "districts": [
       {
         "id": "loom_chamber",
-        "label": "LOOM CHAMBER",
+        "label": "SUMMON",
         "subtitle": "Endless Summons & Portal",
         "icon": "🌀",
         "targetState": "SUMMONING",
@@ -26,28 +26,18 @@
         "plaqueTier": 1
       },
       {
-        "id": "landing_shard",
-        "label": "LANDING SHARD",
-        "subtitle": "Fractured Realms Campaign",
-        "icon": "🧭",
-        "targetState": "CAMPAIGN",
-        "anchor": { "x": 50, "y": 25 },
-        "zoom": 1.5,
-        "plaqueTier": 1
-      },
-      {
         "id": "training_yard",
         "label": "TRAINING YARD",
         "subtitle": "Formation & Combat Synergy",
         "icon": "⚔️",
         "targetState": "FORMATION",
-        "anchor": { "x": 22, "y": 72 },
+        "anchor": { "x": 50, "y": 25 },
         "zoom": 1.5,
-        "plaqueTier": 2
+        "plaqueTier": 1
       },
       {
         "id": "starforge_vault",
-        "label": "STARFORGE VAULT",
+        "label": "FORGE",
         "subtitle": "Equipment & Artifact Forging",
         "icon": "⚒️",
         "targetState": "INVENTORY",
@@ -63,6 +53,16 @@
         "action": "drawer",
         "anchor": { "x": 50, "y": 82 },
         "zoom": 1.4,
+        "plaqueTier": 2
+      },
+      {
+        "id": "landing_shard",
+        "label": "LANDING SHARD",
+        "subtitle": "Fractured Realms Campaign",
+        "icon": "🧭",
+        "targetState": "CAMPAIGN",
+        "anchor": { "x": 22, "y": 72 },
+        "zoom": 1.5,
         "plaqueTier": 2
       }
     ],
@@ -99,7 +99,7 @@
     "districts": [
       {
         "id": "loom_chamber",
-        "label": "LOOM CHAMBER",
+        "label": "SUMMON",
         "subtitle": "Endless Summons & Portal",
         "icon": "🌀",
         "targetState": "SUMMONING",
@@ -118,28 +118,18 @@
         "plaqueTier": 1
       },
       {
-        "id": "landing_shard",
-        "label": "LANDING SHARD",
-        "subtitle": "Fractured Realms Campaign",
-        "icon": "🧭",
-        "targetState": "CAMPAIGN",
-        "anchor": { "x": 50, "y": 24 },
-        "zoom": 1.5,
-        "plaqueTier": 1
-      },
-      {
         "id": "training_yard",
         "label": "TRAINING YARD",
         "subtitle": "Formation & Combat Synergy",
         "icon": "⚔️",
         "targetState": "FORMATION",
-        "anchor": { "x": 22, "y": 70 },
+        "anchor": { "x": 50, "y": 24 },
         "zoom": 1.5,
-        "plaqueTier": 2
+        "plaqueTier": 1
       },
       {
         "id": "starforge_vault",
-        "label": "STARFORGE VAULT",
+        "label": "FORGE",
         "subtitle": "Equipment & Artifact Forging",
         "icon": "⚒️",
         "targetState": "INVENTORY",
@@ -155,6 +145,16 @@
         "action": "drawer",
         "anchor": { "x": 50, "y": 82 },
         "zoom": 1.4,
+        "plaqueTier": 2
+      },
+      {
+        "id": "landing_shard",
+        "label": "LANDING SHARD",
+        "subtitle": "Fractured Realms Campaign",
+        "icon": "🧭",
+        "targetState": "CAMPAIGN",
+        "anchor": { "x": 22, "y": 70 },
+        "zoom": 1.5,
         "plaqueTier": 2
       }
     ],
@@ -190,7 +190,7 @@
   "districts": [
     {
       "id": "loom_chamber",
-      "label": "LOOM CHAMBER",
+      "label": "SUMMON",
       "subtitle": "Endless Summons & Portal",
       "icon": "🌀",
       "targetState": "SUMMONING",
@@ -209,28 +209,18 @@
       "plaqueTier": 1
     },
     {
-      "id": "landing_shard",
-      "label": "LANDING SHARD",
-      "subtitle": "Fractured Realms Campaign",
-      "icon": "🧭",
-      "targetState": "CAMPAIGN",
-      "anchor": { "x": 50, "y": 24 },
-      "zoom": 1.5,
-      "plaqueTier": 1
-    },
-    {
       "id": "training_yard",
       "label": "TRAINING YARD",
       "subtitle": "Formation & Combat Synergy",
       "icon": "⚔️",
       "targetState": "FORMATION",
-      "anchor": { "x": 22, "y": 70 },
+      "anchor": { "x": 50, "y": 24 },
       "zoom": 1.5,
-      "plaqueTier": 2
+      "plaqueTier": 1
     },
     {
       "id": "starforge_vault",
-      "label": "STARFORGE VAULT",
+      "label": "FORGE",
       "subtitle": "Equipment & Artifact Forging",
       "icon": "⚒️",
       "targetState": "INVENTORY",
@@ -246,6 +236,16 @@
       "action": "drawer",
       "anchor": { "x": 50, "y": 82 },
       "zoom": 1.4,
+      "plaqueTier": 2
+    },
+    {
+      "id": "landing_shard",
+      "label": "LANDING SHARD",
+      "subtitle": "Fractured Realms Campaign",
+      "icon": "🧭",
+      "targetState": "CAMPAIGN",
+      "anchor": { "x": 22, "y": 70 },
+      "zoom": 1.5,
       "plaqueTier": 2
     }
   ],
