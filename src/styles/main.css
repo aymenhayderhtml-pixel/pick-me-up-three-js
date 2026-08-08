@@ -1460,7 +1460,7 @@ body {
   width: 100%;
   height: 100%;
   z-index: 6;
-  pointer-events: none;
+  pointer-events: auto;
 }
 
 .spire-spotlight-vignette {
