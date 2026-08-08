@@ -27,7 +27,7 @@ export class TitleScreen extends UIScreen {
       <!-- Main Content Block -->
       <div class="title-content-box">
         <div class="title-header-group">
-          <span class="title-badge">v1.6.1 • FIRST LIGHT</span>
+          <span class="title-badge">v3.0.0 • INFINITE GACHA</span>
           <h1 class="title-wordmark">AETHERFALL</h1>
           <p class="title-tagline">Endless Summons beneath the Hollow sky.</p>
         </div>
@@ -50,7 +50,7 @@ export class TitleScreen extends UIScreen {
 
       <!-- Fixed Viewport Footer (anchored clear of menu grid) -->
       <div class="title-viewport-footer">
-        v1.6.1 • Aetherfall — an original world; no borrowed legends. • Headphones recommended.
+        v3.0.0 • Aetherfall — an original world; no borrowed legends. • Headphones recommended.
       </div>
     `;
 

@@ -18,8 +18,9 @@ A browser-based 3D hero-collection RPG built with **Three.js, Vite, and Vanilla 
 npm install
 
 # Start Vite dev server
-npm run dev
+
 
 # Build production bundle
 npm run build
 ```
+npm run dev

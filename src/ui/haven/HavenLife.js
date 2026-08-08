@@ -58,6 +58,12 @@ export class HavenLife {
     this.birds = [];
     this.cart = { x: 38, y: 30, progress: 0, speed: 0.05 };
     this.skiff = { x: 50, y: 25, active: false, t: 0 };
+    this.beaconFlash = 0;
+    this.beaconFlashColor = '#e5b849';
+
+    this.onForgeCrafted = this.onForgeCrafted.bind(this);
+    this.onHeroUnmade = this.onHeroUnmade.bind(this);
+    this.onTowerFloor = this.onTowerFloor.bind(this);
 
     // ── Layout Data ──
     this.layout = havenLayout;
@@ -77,6 +83,7 @@ export class HavenLife {
     // ── Bound Event Handlers ──
     this.onHeroAcquired = this.onHeroAcquired.bind(this);
     this.onHeroLeveledUp = this.onHeroLeveledUp.bind(this);
+    this.onHeroAscended = this.onHeroAscended.bind(this);
     this.onEquipmentEnhanced = this.onEquipmentEnhanced.bind(this);
     this.onExpeditionStarted = this.onExpeditionStarted.bind(this);
     this.onExpeditionCompleted = this.onExpeditionCompleted.bind(this);
@@ -106,7 +113,11 @@ export class HavenLife {
     this.eventBus.on(EventNames.HERO_ACQUIRED, this.onHeroAcquired);
     this.eventBus.on(EventNames.SUMMON_COMPLETED, this.onHeroAcquired);
     this.eventBus.on(EventNames.HERO_LEVELED_UP, this.onHeroLeveledUp);
+    this.eventBus.on(EventNames.HERO_ASCENDED, this.onHeroAscended);
     this.eventBus.on(EventNames.EQUIPMENT_ENHANCED, this.onEquipmentEnhanced);
+    this.eventBus.on(EventNames.FORGE_CRAFTED, this.onForgeCrafted);
+    this.eventBus.on(EventNames.HERO_UNMADE, this.onHeroUnmade);
+    this.eventBus.on(EventNames.TOWER_FLOOR_CLEARED, this.onTowerFloor);
     this.eventBus.on(EventNames.EXPEDITION_STARTED, this.onExpeditionStarted);
     this.eventBus.on(EventNames.EXPEDITION_COMPLETED, this.onExpeditionCompleted);
     this.eventBus.on(EventNames.IDLE_CLAIMED, this.onIdleClaimed);
@@ -118,10 +129,24 @@ export class HavenLife {
     this.eventBus.off(EventNames.HERO_ACQUIRED, this.onHeroAcquired);
     this.eventBus.off(EventNames.SUMMON_COMPLETED, this.onHeroAcquired);
     this.eventBus.off(EventNames.HERO_LEVELED_UP, this.onHeroLeveledUp);
+    this.eventBus.off(EventNames.HERO_ASCENDED, this.onHeroAscended);
     this.eventBus.off(EventNames.EQUIPMENT_ENHANCED, this.onEquipmentEnhanced);
+    this.eventBus.off(EventNames.FORGE_CRAFTED, this.onForgeCrafted);
+    this.eventBus.off(EventNames.HERO_UNMADE, this.onHeroUnmade);
+    this.eventBus.off(EventNames.TOWER_FLOOR_CLEARED, this.onTowerFloor);
     this.eventBus.off(EventNames.EXPEDITION_STARTED, this.onExpeditionStarted);
     this.eventBus.off(EventNames.EXPEDITION_COMPLETED, this.onExpeditionCompleted);
     this.eventBus.off(EventNames.IDLE_CLAIMED, this.onIdleClaimed);
+  }
+
+  onForgeCrafted({ qualityTier }) { if ((qualityTier || 1) >= 4) this.pulseBeacon('#e5b849', 40); }
+  onHeroUnmade() { this.pulseBeacon('#a855f7', 30); }
+  onTowerFloor({ floor }) { if (floor % 10 === 0) this.pulseBeacon('#38bdf8', 40); }
+  pulseBeacon(color = '#e5b849', count = 40) {
+    const sp = (this.layout && this.layout.spire && this.layout.spire.anchor) || this.waypoints.spire || [50, 50];
+    this.spawnBurst(sp[0], sp[1], color, count);
+    this.beaconFlash = 1.0;
+    this.beaconFlashColor = color;
   }
 
   // ─── Initialization ─────────────────────────────────────────────────────────
@@ -418,6 +443,9 @@ export class HavenLife {
       });
     }
 
+    // 5. Update Beacon Flash Decay
+    this.beaconFlash = Math.max(0, this.beaconFlash - dt * 1.2);
+
     // 6. Update particles
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
@@ -477,6 +505,20 @@ export class HavenLife {
     this.ctx.arc(lx, ly, loomRadius, 0, Math.PI * 2);
     this.ctx.fill();
     this.ctx.restore();
+
+    if (this.beaconFlash > 0) {
+      const sp = (this.layout && this.layout.spire && this.layout.spire.anchor) || this.waypoints.spire || [50, 50];
+      const sx = (sp[0] / 100) * this.width;
+      const sy = (sp[1] / 100) * this.height;
+      this.ctx.save();
+      this.ctx.globalCompositeOperation = 'screen';
+      this.ctx.globalAlpha = this.beaconFlash * 0.8;
+      this.ctx.fillStyle = this.beaconFlashColor;
+      this.ctx.beginPath();
+      this.ctx.arc(sx, sy, 30 + (1 - this.beaconFlash) * 40, 0, Math.PI * 2);
+      this.ctx.fill();
+      this.ctx.restore();
+    }
 
     // 3. Birds
     for (const b of this.birds) {
@@ -576,6 +618,11 @@ export class HavenLife {
   onHeroLeveledUp() {
     const hallsPos = this.waypoints.halls || [74, 38];
     this.spawnBurst(hallsPos[0], hallsPos[1], '#e5b849', 14);
+  }
+
+  onHeroAscended() {
+    const hallsPos = this.waypoints.halls || [74, 38];
+    this.spawnBurst(hallsPos[0], hallsPos[1], '#e5b849', 26);
   }
 
   onEquipmentEnhanced() {

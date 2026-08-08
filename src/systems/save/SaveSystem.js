@@ -1,4 +1,5 @@
 import { StorageAdapter } from './StorageAdapter.js';
+import { migrateSaveFile, LATEST_SCHEMA } from './migrations.js';
 import { calculateChecksum } from '@/utils/checksum.js';
 import { EventNames } from '@/config/EventNames.js';
 import { AppConfig } from '@/config/AppConfig.js';
@@ -133,9 +134,9 @@ export class SaveSystem {
     const slices = this.collectAllSlices();
     const checksum = calculateChecksum(slices);
     return {
-      schemaVersion: 1,
+      schemaVersion: LATEST_SCHEMA,
       contentVersion: 1,
-      appVersion: AppConfig.VERSION || '2.0.0',
+      appVersion: AppConfig.VERSION || '3.0.0',
       savedAt: Date.now(),
       checksum,
       slices
@@ -224,6 +225,7 @@ export class SaveSystem {
 
     try {
       let activeSave = await this.adapter.get('active');
+      activeSave = migrateSaveFile(activeSave);
       let val = this.validateSaveFile(activeSave);
 
       if (val.valid) {
@@ -236,7 +238,8 @@ export class SaveSystem {
       logger.warn(`SaveSystem: Active save validation failed (${val.reason}). Checking backup chain...`);
 
       for (const backupKey of BACKUP_KEYS) {
-        const backupSave = await this.adapter.get(backupKey);
+        let backupSave = await this.adapter.get(backupKey);
+        backupSave = migrateSaveFile(backupSave);
         const bVal = this.validateSaveFile(backupSave);
 
         if (bVal.valid) {
@@ -300,7 +303,8 @@ export class SaveSystem {
    * @returns {Promise<boolean>}
    */
   async loadManualSlot(slotId) {
-    const saveFile = await this.adapter.get(slotId);
+    let saveFile = await this.adapter.get(slotId);
+    saveFile = migrateSaveFile(saveFile);
     const val = this.validateSaveFile(saveFile);
 
     if (!val.valid) {
@@ -320,6 +324,22 @@ export class SaveSystem {
         this.isDirty = false;
       }, 100);
     }
+  }
+
+  async exportActive() {
+    const f = await this.adapter.get('active');
+    return f ? JSON.stringify(f, null, 2) : null;
+  }
+
+  async importSave(jsonString) {
+    let file = null;
+    try { file = JSON.parse(jsonString); } catch (e) { return { success: false, reason: 'invalid_json' }; }
+    file = migrateSaveFile(file);
+    const val = this.validateSaveFile(file);
+    if (!val.valid) return { success: false, reason: val.reason };
+    const ok = await this.adapter.set('active', file);
+    if (ok) await this.rotateBackups(file);
+    return { success: ok };
   }
 
   /**

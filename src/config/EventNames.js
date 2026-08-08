@@ -46,8 +46,13 @@ export const EventNames = Object.freeze({
   // Hero & Roster Events
   HERO_ACQUIRED: 'hero:acquired',
   HERO_LEVELED_UP: 'hero:leveled-up',
+  HERO_ASCENDED: 'hero:ascended',
+  HERO_UNMADE: 'hero:unmade',
   HERO_FAVORITE_TOGGLED: 'hero:favorite-toggled',
   ROSTER_UPDATED: 'roster:updated',
+  MEMORIAL_UPDATED: 'memorial:updated',
+  BOND_UPDATED: 'bond:updated',
+  BOND_LEVELED_UP: 'bond:leveled-up',
   STATE_CHANGED: 'state:changed',
 
   // Economy & Summoning Events
@@ -74,6 +79,24 @@ export const EventNames = Object.freeze({
   COMBAT_VICTORY: 'combat:victory',
   COMBAT_DEFEAT: 'combat:defeat',
   COMBAT_ABORTED: 'combat:aborted',
+  COMBAT_COMMAND_ISSUED: 'combat:command-issued',
+  COMBAT_STATUS_APPLIED: 'combat:status-applied',
+
+  // Tower, Story & Quest Events (M5)
+  TOWER_RUN_STARTED: 'tower:run-started',
+  TOWER_FLOOR_CLEARED: 'tower:floor-cleared',
+  TOWER_RUN_ENDED: 'tower:run-ended',
+  STORY_SCENE_STARTED: 'story:scene-started',
+  STORY_SCENE_ENDED: 'story:scene-ended',
+  QUEST_UPDATED: 'quest:updated',
+  QUEST_CLAIMED: 'quest:claimed',
+  QUEST_PATH_ADVANCED: 'quest:path-advanced',
+  ACHIEVEMENT_UNLOCKED: 'quest:achievement-unlocked',
+
+  // Forge & Reforge Events (M6)
+  FORGE_CRAFTED: 'forge:crafted',
+  FORGE_LEVELED: 'forge:leveled',
+  EQUIPMENT_REFORGED: 'equipment:reforged',
 
   // Idle & Expedition Events
   IDLE_CALCULATED: 'idle:calculated',

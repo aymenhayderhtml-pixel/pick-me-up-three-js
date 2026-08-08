@@ -35,4 +35,20 @@ export class EnemySystem {
       };
     });
   }
+
+  composeTowerWave(floor) {
+    const isBoss = floor % 10 === 0;
+    let ids;
+    if (isBoss) ids = ['enemy.tide_colossus', 'enemy.unmade_chanter', 'enemy.hollow_shell'];
+    else if (floor < 5) ids = ['enemy.hollow_lurker', 'enemy.hollow_shell', 'enemy.threadworm'];
+    else if (floor < 10) ids = ['enemy.hollow_lurker', 'enemy.threadworm', 'enemy.unmade_chanter', 'enemy.hollow_shell'];
+    else if (floor < 15) ids = ['enemy.unmade_chanter', 'enemy.echo_corruptor', 'enemy.hollow_shell', 'enemy.threadworm'];
+    else ids = ['enemy.echo_corruptor', 'enemy.unmade_chanter', 'enemy.unmade_chanter', 'enemy.hollow_shell', 'enemy.threadworm'];
+    if (!isBoss && floor >= 8) ids.push('enemy.threadworm');
+    return ids.slice(0, 6).map((id, idx) => ({
+      unitId: `tower_u_${floor}_${idx + 1}`,
+      definition: this.getDefinition(id),
+      tier: floor >= 20 ? 3 : floor >= 10 ? 2 : 1
+    }));
+  }
 }

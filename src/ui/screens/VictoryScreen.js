@@ -25,6 +25,7 @@ export class VictoryScreen extends UIScreen {
           <div class="rewards-summary-box" id="victory-rewards-host"></div>
         </div>
         <div class="outcome-footer">
+          <button class="btn btn-primary" id="victory-tower-btn" style="display:none;">⬆ Next Floor</button>
           <button class="btn btn-primary" id="victory-formation-btn">Adjust Formation</button>
           <button class="btn btn-secondary" id="victory-hub-btn">Return to Hub</button>
         </div>
@@ -65,10 +66,28 @@ export class VictoryScreen extends UIScreen {
     const rewardsHost = this.element.querySelector('#victory-rewards-host');
     if (!rewardsHost) return;
 
+    const tower = this.systems.towerSystem;
+    const titleEl = this.element.querySelector('h1');
+    if (titleEl && tower && tower.isRunActive()) {
+      titleEl.textContent = `TOWER FLOOR ${tower.getCurrentFloor() - 1} CLEARED!`;
+    }
+
     const r = this.lastVictoryPayload ? this.lastVictoryPayload.rewards : { aether_flux: 50, hollow_remnant: 2 };
     rewardsHost.innerHTML = `
       <div class="reward-row"><span class="text-gold">⚡ Aether Flux</span><span>+${r.aether_flux || 50}</span></div>
       <div class="reward-row"><span class="text-cyan">⚙️ Hollow Remnants</span><span>+${r.hollow_remnant || 2}</span></div>
     `;
+
+    const towerBtn = this.element.querySelector('#victory-tower-btn');
+    if (towerBtn && this.systems.towerSystem && this.systems.towerSystem.isRunActive()) {
+      const t = this.systems.towerSystem;
+      const cfg = t.getFloorConfig(t.getCurrentFloor());
+      towerBtn.style.display = 'inline-flex';
+      towerBtn.textContent = `⬆ Floor ${cfg.floor} — ${cfg.modifier.name}${cfg.isBoss ? ' (BOSS)' : ''}`;
+      towerBtn.onclick = () => {
+        const started = this.systems.combatSystem.startBattle(cfg.tier, null, { tower: cfg });
+        if (started) this.systems.gameStateManager.requestTransition(GameStateId.BATTLE, 'tower_next_floor');
+      };
+    } else if (towerBtn) towerBtn.style.display = 'none';
   }
 }

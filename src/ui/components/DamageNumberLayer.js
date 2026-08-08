@@ -55,14 +55,6 @@ export class DamageNumberLayer {
 
   // ─── Spawn ────────────────────────────────────────────────────────────────
 
-  /**
-   * Spawns a damage number at a 3D world position.
-   *
-   * @param {THREE.PerspectiveCamera} camera - Active camera for projection.
-   * @param {{ x: number, y: number, z: number }} pos3D - World position.
-   * @param {string} text - Display text (e.g., "123", "✦456", "+78").
-   * @param {string} [type='normal'] - 'normal', 'crit', or 'heal'.
-   */
   spawn(camera, pos3D, text, type = 'normal') {
     if (!camera || !pos3D || this.isDisposed) return;
 
@@ -85,40 +77,56 @@ export class DamageNumberLayer {
     const el = item.el;
     el.textContent = text;
     el.className = `damage-num-item dmg-${type}`;
-    el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+
+    // Store base screen position (float offset applied in update())
+    item.baseX = x;
+    item.baseY = y;
+    item.active = true;
+    item.elapsedMs = 0;
+
     el.style.display = 'block';
     el.style.opacity = '1';
-
-    item.active = true;
-    item.elapsedMs = 0; // FIX BUG-033: Reset elapsed time
+    el.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1)`;
   }
 
-  // ─── Frame Update (FIX BUG-033) ───────────────────────────────────────────
-
+  // ─── Frame Update ─────────────────────────────────────────────────────────
   /**
-   * Updates all active damage numbers. Call this per frame from the render loop.
-   * Replaces the previous setTimeout-based lifecycle.
-   *
+   * Drives float, scale and fade per frame (replaces the old CSS keyframes,
+   * which overrode inline styles and left numbers stuck at opacity 0).
    * @param {number} dtMs - Delta time in milliseconds.
    */
   update(dtMs) {
     if (this.isDisposed) return;
-
     for (const item of this.pool) {
       if (!item.active) continue;
-
       item.elapsedMs += dtMs;
+      const progress = Math.min(1.0, item.elapsedMs / item.lifetimeMs);
 
-      if (item.elapsedMs >= item.lifetimeMs) {
-        // Lifetime expired — hide and deactivate
+      if (progress >= 1.0) {
         item.el.style.display = 'none';
         item.active = false;
-      } else {
-        // Apply fade-out based on elapsed time
-        const progress = item.elapsedMs / item.lifetimeMs;
-        const opacity = 1 - progress;
-        item.el.style.opacity = opacity.toFixed(2);
+        continue;
       }
+
+      // Float curve: 0→-25px (first half), -25→-45px (second half)
+      // Scale curve: 1→1.15 (first half), 1.15→0.9 (second half)
+      // Opacity: hold 1 (first half), fade 1→0 (second half)
+      let yOffset, scale, opacity;
+      if (progress < 0.5) {
+        const t = progress / 0.5;
+        yOffset = -25 * t;
+        scale = 1 + 0.15 * t;
+        opacity = 1;
+      } else {
+        const t = (progress - 0.5) / 0.5;
+        yOffset = -25 - 20 * t;
+        scale = 1.15 - 0.25 * t;
+        opacity = 1 - t;
+      }
+
+      item.el.style.opacity = opacity.toFixed(2);
+      item.el.style.transform =
+        `translate3d(${item.baseX}px, ${item.baseY + yOffset}px, 0) scale(${scale.toFixed(2)})`;
     }
   }
 

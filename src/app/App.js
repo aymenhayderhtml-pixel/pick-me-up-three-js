@@ -25,6 +25,12 @@ import { SettingsSystem } from '@/systems/settings/SettingsSystem.js';
 import { SaveSystem } from '@/systems/save/SaveSystem.js';
 import { AudioManager } from '@/systems/audio/AudioManager.js';
 import { NotificationSystem } from '@/systems/notification/NotificationSystem.js';
+import { MemorialSystem } from '@/systems/memorial/MemorialSystem.js';
+import { BondSystem } from '@/systems/bond/BondSystem.js';
+import { TowerSystem } from '@/systems/tower/TowerSystem.js';
+import { QuestSystem } from '@/systems/quest/QuestSystem.js';
+import { StorySystem } from '@/systems/story/StorySystem.js';
+import { ForgeSystem } from '@/systems/forge/ForgeSystem.js';
 import { CombatPresenter } from '@/scene/combat/CombatPresenter.js';
 import { PresentationTimings, assertTimingParity } from '@/config/PresentationTimings.js';
 import { StatsComposer } from '@/systems/hero/StatsComposer.js';
@@ -89,6 +95,8 @@ export class App {
     this.saveSystem = null;
     this.notificationSystem = null;
     this.audioManager = null;
+    this.memorialSystem = null;
+    this.bondSystem = null;
 
     // ── Presentation ──
     this.combatPresenter = null;
@@ -183,7 +191,7 @@ export class App {
       }
 
       // ── Step 15: Roster System Lifecycle Owner ──
-      this.rosterSystem = new RosterSystem(this.eventBus, this.stateStore, this.heroSystem);
+      this.rosterSystem = new RosterSystem(this.eventBus, this.stateStore, this.heroSystem, this.economySystem);
 
       // ── Step 16: Equipment System Domain Logic Owner ──
       this.equipmentSystem = new EquipmentSystem(
@@ -191,6 +199,15 @@ export class App {
         this.stateStore,
         this.inventorySystem,
         this.economySystem
+      );
+
+      // ── Step 16.5: Forge System (M6 Crafting & Reforge) ──
+      this.forgeSystem = new ForgeSystem(
+        this.eventBus,
+        this.stateStore,
+        this.economySystem,
+        this.inventorySystem,
+        this.equipmentSystem
       );
 
       // ── Step 17: Summoning System (Gacha Loom & Pity) ──
@@ -218,7 +235,10 @@ export class App {
         this.stateStore,
         this.formationSystem,
         this.economySystem,
-        this.inventorySystem
+        this.inventorySystem,
+        this.heroSystem,
+        this.rosterSystem,
+        this.equipmentSystem
       );
 
       // ── Step 20: Mission System & Campaign Progression ──
@@ -229,6 +249,22 @@ export class App {
         this.inventorySystem,
         this.equipmentSystem
       );
+
+      // ── Step 20.4: Memorial (Hollow Death) & Bond (Resonance) Systems ──
+      this.memorialSystem = new MemorialSystem(
+        this.eventBus, this.stateStore, this.settingsSystem, this.missionSystem,
+        this.rosterSystem, this.heroSystem, this.formationSystem
+      );
+      this.bondSystem = new BondSystem(
+        this.eventBus, this.stateStore, this.inventorySystem,
+        this.formationSystem, this.rosterSystem, this.heroSystem
+      );
+      StatsComposer.setBondProvider((defId) => this.bondSystem.getMultiplier(defId));
+
+      // ── Step 20.5: Tower, Quest, and Story Systems (M5) ──
+      this.towerSystem = new TowerSystem(this.eventBus, this.stateStore, this.economySystem, this.inventorySystem);
+      this.questSystem = new QuestSystem(this.eventBus, this.stateStore, this.economySystem, this.inventorySystem);
+      this.storySystem = new StorySystem(this.eventBus, this.stateStore, this.heroSystem);
 
       // ── Step 20.1: Register Persistable Systems with SaveSystem ──
       this._registerPersistables();
@@ -250,7 +286,11 @@ export class App {
         inventorySystem: () => this.inventorySystem,
         summoningSystem: () => this.summoningSystem,
         enemySystem: () => this.enemySystem,
-        gameStateManager: () => this.gameStateManager
+        gameStateManager: () => this.gameStateManager,
+        towerSystem: () => this.towerSystem,
+        questSystem: () => this.questSystem,
+        storySystem: () => this.storySystem,
+        forgeSystem: () => this.forgeSystem
       });
 
       // ── Step 21: Engine Loop Controller ──
@@ -273,7 +313,8 @@ export class App {
         this.enemySystem,
         this.formationSystem,
         this.economySystem,
-        this.inventorySystem
+        this.inventorySystem,
+        this.memorialSystem
       );
 
       // FIX BUG-020: Pass BattleScene's VFXManager/MoodDirector (not SpireVista's)
@@ -283,7 +324,8 @@ export class App {
         this.cameraRig,
         this.audioManager,
         this.battleScene.vfxManager || null,
-        this.battleScene.moodDirector
+        this.battleScene.moodDirector,
+        this.sceneManager
       );
 
       // ── Step 22.1: Wire Combat Outcome → State Transitions (fixes BUG-004) ──
@@ -307,6 +349,13 @@ export class App {
         settingsSystem: this.settingsSystem,
         saveSystem: this.saveSystem,
         audioManager: this.audioManager,
+        notificationSystem: this.notificationSystem,
+        bondSystem: this.bondSystem,
+        memorialSystem: this.memorialSystem,
+        towerSystem: this.towerSystem,
+        questSystem: this.questSystem,
+        storySystem: this.storySystem,
+        forgeSystem: this.forgeSystem,
         modalManager: this.uiManager.getModalManager()
       });
 
@@ -446,6 +495,8 @@ export class App {
     this.saveSystem.registerPersistable('idle', this.idleSystem);
     this.saveSystem.registerPersistable('expedition', this.expeditionSystem);
     this.saveSystem.registerPersistable('settings', this.settingsSystem);
+    this.saveSystem.registerPersistable('memorial', this.memorialSystem);
+    this.saveSystem.registerPersistable('bonds', this.bondSystem);
   }
 
   // ─── Combat Outcome Wiring (fixes BUG-004) ────────────────────────────────
@@ -474,6 +525,14 @@ export class App {
     });
 
     logger.info('App: Combat outcome → state transition wiring established.');
+  }
+
+  _registerPersistables() {
+    if (!this.saveSystem) return;
+    this.saveSystem.registerPersistable('tower', this.towerSystem);
+    this.saveSystem.registerPersistable('quests', this.questSystem);
+    this.saveSystem.registerPersistable('story', this.storySystem);
+    this.saveSystem.registerPersistable('forge', this.forgeSystem);
   }
 
   // ─── Debug Overlay ────────────────────────────────────────────────────────
@@ -533,12 +592,24 @@ export class App {
       this.engine.setRenderEnabled(shouldRender);
     }
 
+    if (this.audioManager) {
+      let bed = 'haven';
+      if (stateId === GameStateId.MAIN_MENU) bed = 'title';
+      else if (stateId === GameStateId.BATTLE) bed = (this.towerSystem && this.towerSystem.isRunActive()) ? 'tower' : 'battle';
+      else if (stateId === GameStateId.DEFEAT) bed = 'dark';
+      this.audioManager.setMusicBed(bed);
+    }
+
     // ── Scene Routing ──
     if (stateId === GameStateId.BATTLE) {
       this.sceneManager.requestScene('battle');
     } else if (this._isHubLikeState(stateId)) {
       if (this.sceneManager.getActiveSceneId() === 'battle') {
-        this.sceneManager.requestScene(AppConfig.scenes.defaultSceneId);
+        this.sceneManager.requestScene(AppConfig.scenes.defaultSceneId).then(() => {
+          if (this.engine) this.engine.renderOnce(); // FIX: repaint frozen battle frame
+        });
+      } else if (this.engine) {
+        this.engine.renderOnce(); // FIX: ensure paused canvas shows current scene
       }
     }
 
@@ -680,6 +751,29 @@ export class App {
     if (this.notificationSystem) {
       this.notificationSystem.dispose();
       this.notificationSystem = null;
+    }
+    if (this.memorialSystem) {
+      this.memorialSystem.dispose();
+      this.memorialSystem = null;
+    }
+    if (this.bondSystem) {
+      this.bondSystem.dispose();
+      this.bondSystem = null;
+    }
+    if (this.towerSystem) {
+      this.towerSystem.dispose();
+      this.towerSystem = null;
+    }
+    if (this.questSystem) {
+      this.questSystem.dispose();
+      this.questSystem = null;
+    }
+    if (this.storySystem) {
+      this.storySystem.dispose();
+      this.storySystem = null;
+    }
+    if (this.forgeSystem) {
+      this.forgeSystem = null;
     }
 
     // Null out systems

@@ -114,6 +114,31 @@ export class ProceduralAudioKit {
     });
   }
 
+  playForgeHammer(ctx, busNode) {
+    if (!ctx || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    const noise = ctx.createBufferSource();
+    noise.buffer = this.createNoiseBuffer(ctx);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(900, now);
+    filter.frequency.exponentialRampToValueAtTime(120, now + 0.12);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.35, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    noise.connect(filter); filter.connect(gain); gain.connect(busNode);
+    noise.start(now); noise.stop(now + 0.12);
+    const osc = ctx.createOscillator();
+    const og = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(90, now);
+    osc.frequency.exponentialRampToValueAtTime(40, now + 0.15);
+    og.gain.setValueAtTime(0.4, now);
+    og.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    osc.connect(og); og.connect(busNode);
+    osc.start(now); osc.stop(now + 0.15);
+  }
+
   playVictoryMotif(ctx, busNode) {
     if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
@@ -315,6 +340,27 @@ export class ProceduralAudioKit {
 
       osc.start(now + i * 0.06);
       osc.stop(now + i * 0.06 + 0.7);
+    });
+  }
+
+  playRoleMotif(ctx, busNode, role = 'vanguard') {
+    if (!ctx || ctx.state !== 'running') return;
+    const MOTIFS = {
+      vanguard: [392.0, 523.25, 659.25], striker: [440.0, 554.37, 698.46],
+      artificer: [349.23, 440.0, 587.33], warden: [329.63, 415.3, 493.88],
+      shadow: [311.13, 370.0, 466.16], mystic: [329.63, 415.3, 554.37],
+      oracle: [369.99, 466.16, 587.33]
+    };
+    const notes = MOTIFS[role] || MOTIFS.vanguard;
+    const now = ctx.currentTime;
+    notes.forEach((f, i) => {
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(f, now + i * 0.09);
+      g.gain.setValueAtTime(0.001, now + i * 0.09);
+      g.gain.linearRampToValueAtTime(0.12, now + i * 0.09 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.3);
+      o.connect(g); g.connect(busNode);
+      o.start(now + i * 0.09); o.stop(now + i * 0.09 + 0.32);
     });
   }
 }

@@ -11,6 +11,8 @@ export class ToastStack {
   init() {
     this.container = document.createElement('div');
     this.container.className = 'toast-stack-container';
+    this.container.setAttribute('aria-live', 'polite');
+    this.container.setAttribute('role', 'status');
     document.body.appendChild(this.container);
   }
 

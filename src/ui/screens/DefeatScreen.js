@@ -58,6 +58,11 @@ export class DefeatScreen extends UIScreen {
 
   onShow() {
     this.eventBus.on(EventNames.COMBAT_DEFEAT, this.onCombatDefeat);
+    const tower = this.systems.towerSystem;
+    const titleEl = this.element ? this.element.querySelector('h1') : null;
+    if (titleEl && tower && tower.getBestFloor() > 0) {
+      titleEl.textContent = 'THE STAIR CLAIMS YOU';
+    }
   }
 
   onHide() {

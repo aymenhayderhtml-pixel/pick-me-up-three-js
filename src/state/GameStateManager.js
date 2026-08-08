@@ -25,7 +25,7 @@ const ALLOWED_TRANSITIONS = Object.freeze({
   [GameStateId.INVENTORY]: [GameStateId.HUB],
   [GameStateId.FORMATION]: [GameStateId.HUB, GameStateId.BATTLE],
   [GameStateId.BATTLE]: [GameStateId.VICTORY, GameStateId.DEFEAT, GameStateId.HUB],
-  [GameStateId.VICTORY]: [GameStateId.HUB, GameStateId.FORMATION, GameStateId.CAMPAIGN],
+  [GameStateId.VICTORY]: [GameStateId.HUB, GameStateId.FORMATION, GameStateId.CAMPAIGN, GameStateId.BATTLE],
   [GameStateId.DEFEAT]: [GameStateId.HUB, GameStateId.FORMATION, GameStateId.BATTLE, GameStateId.CAMPAIGN],
   [GameStateId.CAMPAIGN]: [GameStateId.HUB, GameStateId.FORMATION],
   [GameStateId.SETTINGS]: [GameStateId.HUB, GameStateId.MAIN_MENU]

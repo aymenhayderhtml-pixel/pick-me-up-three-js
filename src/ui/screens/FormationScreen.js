@@ -8,6 +8,7 @@ export class FormationScreen extends UIScreen {
   constructor(eventBus, systems) {
     super(GameStateId.FORMATION, eventBus, systems);
     this.selectedTier = 1;
+    this.towerMode = false;
     this.currencyBar = null;
 
     this.draggedHeroId = null;
@@ -17,6 +18,7 @@ export class FormationScreen extends UIScreen {
     this.onDragStart = this.onDragStart.bind(this);
     this.onDragMove = this.onDragMove.bind(this);
     this.onDragEnd = this.onDragEnd.bind(this);
+    this.updateTowerBtn = this.updateTowerBtn.bind(this);
   }
 
   render() {
@@ -54,6 +56,8 @@ export class FormationScreen extends UIScreen {
                 <option value="3">Tier 3 (Abyssal Tide Boss)</option>
               </select>
             </div>
+            <button class="btn btn-secondary" id="tower-toggle-btn">🗼 Tower</button>
+            <span class="tier-rec-hint text-muted" id="tier-rec-hint"></span>
             <button class="btn btn-primary btn-large interactive" id="enter-battle-btn">Enter Battle</button>
           </div>
         </div>
@@ -77,17 +81,32 @@ export class FormationScreen extends UIScreen {
     const tierSelect = el.querySelector('#tier-select');
     tierSelect.addEventListener('change', (e) => {
       this.selectedTier = parseInt(e.target.value, 10);
+      this.updateTierHint();
     });
+
+    // Tower toggle button
+    const towerBtn = el.querySelector('#tower-toggle-btn');
+    if (towerBtn) {
+      towerBtn.addEventListener('click', () => {
+        this.towerMode = !this.towerMode;
+        this.updateTowerBtn();
+      });
+    }
 
     // Enter Battle button
     const enterBtn = el.querySelector('#enter-battle-btn');
     enterBtn.addEventListener('click', () => {
-      if (this.systems.combatSystem && this.systems.gameStateManager) {
-        const started = this.systems.combatSystem.startBattle(this.selectedTier);
-        if (started) {
-          this.systems.gameStateManager.requestTransition(GameStateId.BATTLE, 'enter_battle');
-        }
+      if (!this.systems.combatSystem || !this.systems.gameStateManager) return;
+      let started = false;
+      if (this.towerMode && this.systems.towerSystem) {
+        const tower = this.systems.towerSystem;
+        if (!tower.isRunActive()) tower.startRun();
+        const cfg = tower.getFloorConfig(tower.getCurrentFloor());
+        started = this.systems.combatSystem.startBattle(cfg.tier, null, { tower: cfg });
+      } else {
+        started = this.systems.combatSystem.startBattle(this.selectedTier);
       }
+      if (started) this.systems.gameStateManager.requestTransition(GameStateId.BATTLE, this.towerMode ? 'tower_battle' : 'enter_battle');
     });
 
     return el;
@@ -98,6 +117,9 @@ export class FormationScreen extends UIScreen {
     this.eventBus.on(EventNames.INPUT_DRAG_START, this.onDragStart);
     this.eventBus.on(EventNames.INPUT_DRAG_MOVE, this.onDragMove);
     this.eventBus.on(EventNames.INPUT_DRAG_END, this.onDragEnd);
+    this.eventBus.on(EventNames.TOWER_RUN_STARTED, this.updateTowerBtn);
+    this.eventBus.on(EventNames.TOWER_FLOOR_CLEARED, this.updateTowerBtn);
+    this.eventBus.on(EventNames.TOWER_RUN_ENDED, this.updateTowerBtn);
 
     this.renderFormationView();
   }
@@ -107,6 +129,9 @@ export class FormationScreen extends UIScreen {
     this.eventBus.off(EventNames.INPUT_DRAG_START, this.onDragStart);
     this.eventBus.off(EventNames.INPUT_DRAG_MOVE, this.onDragMove);
     this.eventBus.off(EventNames.INPUT_DRAG_END, this.onDragEnd);
+    this.eventBus.off(EventNames.TOWER_RUN_STARTED, this.updateTowerBtn);
+    this.eventBus.off(EventNames.TOWER_FLOOR_CLEARED, this.updateTowerBtn);
+    this.eventBus.off(EventNames.TOWER_RUN_ENDED, this.updateTowerBtn);
   }
 
   onFormationUpdated() {
@@ -216,6 +241,27 @@ export class FormationScreen extends UIScreen {
     return total;
   }
 
+  updateTierHint() {
+    if (!this.element || !this.systems.formationSystem) return;
+    const TIER_REC_POWER = { 1: 400, 2: 800, 3: 1500 };
+    const hint = this.element.querySelector('#tier-rec-hint');
+    if (!hint) return;
+    const rec = TIER_REC_POWER[this.selectedTier] || 400;
+    const power = this.calculateTeamPower(this.systems.formationSystem.getSlots());
+    hint.textContent = `Rec. Power ~${rec}`;
+    hint.className = `tier-rec-hint ${power < rec ? 'text-danger' : 'text-emerald'}`;
+  }
+
+  updateTowerBtn() {
+    const btn = this.element ? this.element.querySelector('#tower-toggle-btn') : null;
+    if (!btn || !this.systems.towerSystem) return;
+    const t = this.systems.towerSystem;
+    btn.textContent = this.towerMode
+      ? `🗼 ASCENDING: Floor ${t.isRunActive() ? t.getCurrentFloor() : 1} (Best ${t.getBestFloor()})`
+      : `🗼 Tower of Eryndor (Best ${t.getBestFloor()})`;
+    btn.className = `btn ${this.towerMode ? 'btn-primary' : 'btn-secondary'}`;
+  }
+
   renderFormationView() {
     if (!this.element || !this.systems.formationSystem || !this.systems.rosterSystem) return;
 
@@ -301,6 +347,17 @@ export class FormationScreen extends UIScreen {
       if (!isAssigned) {
         benchCard.setAttribute('data-draggable', 'hero');
         benchCard.setAttribute('data-hero-instance-id', h.instanceId);
+        benchCard.setAttribute('tabindex', '0');
+        benchCard.setAttribute('role', 'button');
+        benchCard.setAttribute('aria-label', `Assign ${def.name} to first empty slot`);
+        benchCard.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            const currentSlots = this.systems.formationSystem.getSlots();
+            const empty = currentSlots.indexOf(null);
+            if (empty >= 0) this.systems.formationSystem.setSlot(empty, h.instanceId);
+          }
+        });
       }
 
       benchCard.innerHTML = `
@@ -322,5 +379,8 @@ export class FormationScreen extends UIScreen {
       enterBtn.disabled = !validation.isValid;
       enterBtn.title = validation.isValid ? 'Enter Battle' : validation.reason;
     }
+
+    this.updateTierHint();
+    this.updateTowerBtn();
   }
 }

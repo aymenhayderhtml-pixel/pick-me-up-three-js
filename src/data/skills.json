@@ -1,74 +1,14 @@
 [
-  {
-    "id": "skill.vanguard_shield_bash",
-    "name": "Shield Bash",
-    "type": "active",
-    "description": "Strikes target enemy with a heavy shield, dealing 120% ATK damage and stunning for 1 turn."
-  },
-  {
-    "id": "skill.vanguard_lumen_wall",
-    "name": "Lumen Wall",
-    "type": "ultimate",
-    "description": "Erects a thread-gold luminous barrier that grants 25% DEF shield to all allies."
-  },
-  {
-    "id": "skill.artificer_star_bolt",
-    "name": "Star Bolt",
-    "type": "active",
-    "description": "Fires a concentrated bronze projectile dealing 140% ATK damage."
-  },
-  {
-    "id": "skill.artificer_turret_deploy",
-    "name": "Turret Deploy",
-    "type": "ultimate",
-    "description": "Deploys an automated clockwork turret providing fire support for 3 turns."
-  },
-  {
-    "id": "skill.shadow_veil_step",
-    "name": "Veil Step",
-    "type": "active",
-    "description": "Teleports behind target, dealing 210% ATK critical damage."
-  },
-  {
-    "id": "skill.shadow_silent_execution",
-    "name": "Silent Execution",
-    "type": "ultimate",
-    "description": "Unleashes a barrage of shadow blades dealing 350% ATK single-target damage."
-  },
-  {
-    "id": "skill.warden_mending_hymn",
-    "name": "Mending Hymn",
-    "type": "active",
-    "description": "Restores 18% max HP to the lowest-health ally."
-  },
-  {
-    "id": "skill.warden_sanctuary",
-    "name": "Sanctuary",
-    "type": "ultimate",
-    "description": "Channels thread-singing light, healing all allies for 30% max HP."
-  },
-  {
-    "id": "skill.striker_blade_flurry",
-    "name": "Blade Flurry",
-    "type": "active",
-    "description": "Slashes target 3 times, dealing 45% ATK per hit."
-  },
-  {
-    "id": "skill.mystic_drowned_surge",
-    "name": "Drowned Surge",
-    "type": "ultimate",
-    "description": "Summons a tidal wave dealing 160% ATK damage to all enemies."
-  },
-  {
-    "id": "skill.oracle_foresight",
-    "name": "Cosmic Foresight",
-    "type": "active",
-    "description": "Increases turn speed of all allies by 15% for 2 turns."
-  },
-  {
-    "id": "skill.oracle_time_fracture",
-    "name": "Time Fracture",
-    "type": "ultimate",
-    "description": "Rewinds time to restore cooldowns of the highest ATK ally."
-  }
+  { "id": "skill.vanguard_shield_bash", "name": "Shield Bash", "type": "active", "kind": "damage", "power": 1.2, "target": "single_enemy", "cooldownMs": 6000, "effects": [{ "kind": "stun", "chance": 0.35, "durationMs": 3000 }], "description": "Strikes target enemy with a heavy shield, dealing 120% ATK damage and stunning for 1 turn." },
+  { "id": "skill.vanguard_lumen_wall", "name": "Lumen Wall", "type": "ultimate", "kind": "shield", "target": "all_allies", "effects": [{ "kind": "shield", "valuePct": 20, "durationMs": 6000 }], "description": "Erects a thread-gold luminous barrier that shields all allies for 20% of the caster's max HP." },
+  { "id": "skill.artificer_star_bolt", "name": "Star Bolt", "type": "active", "kind": "damage", "power": 1.4, "target": "single_enemy", "cooldownMs": 5000, "effects": [], "description": "Fires a concentrated bronze projectile dealing 140% ATK damage." },
+  { "id": "skill.artificer_turret_deploy", "name": "Turret Deploy", "type": "ultimate", "kind": "damage", "power": 0.3, "target": "all_enemies", "effects": [{ "kind": "dot", "valuePct": 8, "tickMs": 2000, "durationMs": 6000 }], "description": "Deploys a clockwork turret that scorches all enemies, burning them over time." },
+  { "id": "skill.shadow_veil_step", "name": "Veil Step", "type": "active", "kind": "damage", "power": 2.1, "target": "single_enemy", "cooldownMs": 8000, "effects": [{ "kind": "guaranteed_crit" }], "description": "Teleports behind target, dealing 210% ATK guaranteed critical damage." },
+  { "id": "skill.shadow_silent_execution", "name": "Silent Execution", "type": "ultimate", "kind": "damage", "power": 3.5, "target": "single_enemy", "effects": [], "description": "Unleashes a barrage of shadow blades dealing 350% ATK single-target damage." },
+  { "id": "skill.warden_mending_hymn", "name": "Mending Hymn", "type": "active", "kind": "heal", "power": 0.18, "target": "lowest_hp_ally", "cooldownMs": 7000, "effects": [], "description": "Restores 18% max HP to the lowest-health ally." },
+  { "id": "skill.warden_sanctuary", "name": "Sanctuary", "type": "ultimate", "kind": "heal", "power": 0.3, "target": "all_allies", "effects": [], "description": "Channels thread-singing light, healing all allies for 30% max HP." },
+  { "id": "skill.striker_blade_flurry", "name": "Blade Flurry", "type": "active", "kind": "damage", "power": 0.45, "hits": 3, "target": "single_enemy", "cooldownMs": 6000, "effects": [], "description": "Slashes target 3 times, dealing 45% ATK per hit." },
+  { "id": "skill.mystic_drowned_surge", "name": "Drowned Surge", "type": "ultimate", "kind": "damage", "power": 1.6, "target": "all_enemies", "effects": [], "description": "Summons a tidal wave dealing 160% ATK damage to all enemies." },
+  { "id": "skill.oracle_foresight", "name": "Cosmic Foresight", "type": "active", "kind": "utility", "target": "all_allies", "cooldownMs": 9000, "effects": [{ "kind": "speed_up", "valuePct": 15, "durationMs": 6000 }], "description": "Increases turn speed of all allies by 15% for 6 seconds." },
+  { "id": "skill.oracle_time_fracture", "name": "Time Fracture", "type": "ultimate", "kind": "utility", "target": "all_allies", "effects": [{ "kind": "cleanse" }, { "kind": "gauge_boost", "value": 34, "target": "highest_atk_ally" }], "description": "Rewinds time: cleanses all ally debuffs and charges the highest ATK ally's gauge." }
 ]

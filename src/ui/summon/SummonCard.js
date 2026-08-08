@@ -1,4 +1,5 @@
 import { PortraitForge } from '@/ui/components/PortraitForge.js';
+import { PortraitResolver } from '@/ui/components/PortraitResolver.js';
 
 const ROLE_ICONS = {
   vanguard: '🛡️',
@@ -39,6 +40,7 @@ export class SummonCard {
         setTimeout(() => {
           const host = el.querySelector('.card-portrait-host');
           if (host && portraitCanvas) host.appendChild(portraitCanvas);
+          PortraitResolver.swapHostWithArt(host, this.heroDef, 'card-portrait-img-real');
         }, 0);
       } catch (e) {
         // Fallback icon

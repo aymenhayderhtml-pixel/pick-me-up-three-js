@@ -14,5 +14,29 @@
     "rarity": "gleaming",
     "description": "Crystallized thread-gold dust harvested from lumen-bramble flora.",
     "iconGlyph": "🔮"
+  },
+  {
+    "id": "item.gift_star_brass_cog",
+    "name": "Star-Brass Cog",
+    "category": "gift",
+    "rarity": "faint",
+    "description": "A polished cog from the Ironstar forges. Engineers love it.",
+    "iconGlyph": "⚙️"
+  },
+  {
+    "id": "item.gift_threadwine",
+    "name": "Threadwine Bottle",
+    "category": "gift",
+    "rarity": "gleaming",
+    "description": "A warm vintage favored by the Echoes of the Haven.",
+    "iconGlyph": "🍷"
+  },
+  {
+    "id": "item.gift_lumen_petals",
+    "name": "Lumen Petals",
+    "category": "gift",
+    "rarity": "radiant",
+    "description": "Glowing bramble petals that hum softly when held.",
+    "iconGlyph": "🌸"
   }
 ]

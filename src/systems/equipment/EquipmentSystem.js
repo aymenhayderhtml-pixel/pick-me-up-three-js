@@ -22,6 +22,11 @@ const RARITY_MULTIPLIERS = Object.freeze({
   transcendent: 6
 });
 
+/** M6 Quality Tiers: stat multipliers applied on top of enhancement. */
+export const QUALITY_MULTS = Object.freeze([1.0, 1.15, 1.3, 1.5, 1.75]);
+export const QUALITY_NAMES = Object.freeze(['Common', 'Fine', 'Rare', 'Epic', 'Legendary']);
+export const QUALITY_COLORS = Object.freeze(['#94a3b8', '#10b981', '#38bdf8', '#8b5cf6', '#e5b849']);
+
 export class EquipmentSystem {
   constructor(eventBus, stateStore, inventorySystem, economySystem) {
     this.eventBus = eventBus;
@@ -81,7 +86,7 @@ export class EquipmentSystem {
     return loadouts[heroInstanceId] || {};
   }
 
-  grantEquipment(defId, source = 'system') {
+  grantEquipment(defId, source = 'system', opts = {}) {
     const def = this.getEquipmentDef(defId);
     if (!def) {
       logger.warn(`EquipmentSystem.grantEquipment failed: Unknown definition "${defId}".`);
@@ -116,6 +121,7 @@ export class EquipmentSystem {
       instanceId,
       definitionId: defId,
       enhancementTier: 0,
+      qualityTier: Math.max(1, Math.min(5, opts.qualityTier || 1)),
       affixes: rolledAffixes,
       boundHeroInstanceId: null,
       obtainedAt: Date.now(),
@@ -278,8 +284,9 @@ export class EquipmentSystem {
       const def = this.getEquipmentDef(instance.definitionId);
       if (!def) continue;
 
-      // Base stat scaling with enhancement tier (+5% per tier)
-      const tierMult = 1 + 0.05 * instance.enhancementTier;
+      // Base stat scaling with enhancement tier (+5% per tier) & quality tier multiplier
+      const qualityMult = QUALITY_MULTS[(instance.qualityTier || 1) - 1] || 1;
+      const tierMult = (1 + 0.05 * instance.enhancementTier) * qualityMult;
       for (const [statKey, baseVal] of Object.entries(def.baseStats)) {
         totals[statKey] = (totals[statKey] || 0) + Math.round(baseVal * tierMult);
       }
@@ -296,5 +303,34 @@ export class EquipmentSystem {
     }
 
     return totals;
+  }
+
+  /**
+   * M6 Reforge: rerolls affixes (optionally locking one index).
+   * Cost: 30 Alloys + 50 Shards. Refunds alloys if shard check fails.
+   */
+  reforgeAffixes(instanceId, lockIndex = null) {
+    const instance = this.inventorySystem.getEquipmentInstance(instanceId);
+    if (!instance) return { success: false, reason: 'invalid_instance' };
+    if (!instance.affixes || instance.affixes.length === 0) return { success: false, reason: 'no_affixes' };
+    if (!this.economySystem.spend('starforge_alloys', 30, `reforge_${instanceId}`)) return { success: false, reason: 'insufficient_alloys' };
+    if (!this.economySystem.spend('loom_shards', 50, `reforge_${instanceId}`)) {
+      this.economySystem.grant('starforge_alloys', 30, 'reforge_refund');
+      return { success: false, reason: 'insufficient_shards' };
+    }
+    const newAffixes = instance.affixes.map((aff, i) => {
+      if (i === lockIndex) return aff;
+      const pool = affixesData.filter(a => a.id !== aff.affixId);
+      const pick = pool[Math.floor(this.randomFn() * pool.length)] || aff;
+      const value = pick.mode === 'flat'
+        ? Math.floor(pick.min + this.randomFn() * (pick.max - pick.min + 1))
+        : Math.round((pick.min + this.randomFn() * (pick.max - pick.min)) * 10) / 10;
+      return { affixId: pick.id, statKey: pick.statKey, mode: pick.mode, value };
+    });
+    const updated = { ...instance, affixes: newAffixes };
+    this.inventorySystem.updateEquipmentInstance(updated);
+    logger.info(`Equipment REFORGED: [${instanceId}] (lock: ${lockIndex}).`);
+    this.eventBus.emit(EventNames.EQUIPMENT_REFORGED, { instanceId, affixes: newAffixes });
+    return { success: true, affixes: newAffixes };
   }
 }

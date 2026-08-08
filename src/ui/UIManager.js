@@ -85,7 +85,7 @@ export class UIManager {
     }
 
     // Initialize Battle HUD
-    this.battleHud = new BattleHud(this.eventBus, systems.combatSystem, this.modalManager, systems.gameStateManager);
+    this.battleHud = new BattleHud(this.eventBus, systems.combatSystem, this.modalManager, systems.gameStateManager, systems.heroSystem);
     const hudEl = this.battleHud.render();
     hudEl.style.display = 'none';
     this.uiRoot.appendChild(hudEl);

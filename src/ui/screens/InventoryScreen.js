@@ -4,6 +4,7 @@ import { RarityBadge } from '@/ui/components/RarityBadge.js';
 import { ConfirmModal } from '@/ui/modals/ConfirmModal.js';
 import { GameStateId } from '@/state/GameStateManager.js';
 import { EventNames } from '@/config/EventNames.js';
+import { QUALITY_MULTS, QUALITY_NAMES, QUALITY_COLORS } from '@/systems/equipment/EquipmentSystem.js';
 
 export class InventoryScreen extends UIScreen {
   constructor(eventBus, systems) {
@@ -27,13 +28,14 @@ export class InventoryScreen extends UIScreen {
       <div class="screen-header">
         <div class="screen-header-left">
           <button class="btn btn-back" id="inventory-back-btn">← Hub</button>
-          <h1 tabindex="-1">STARFORGE VAULT</h1>
+          <h1 tabindex="-1">THE FORGE</h1>
         </div>
         <div class="screen-header-right" id="inventory-cbar-host"></div>
       </div>
       <div class="inventory-tabs-row">
         <button class="tab-btn active" id="tab-equipment-btn">Equipment Relics</button>
         <button class="tab-btn" id="tab-materials-btn">Materials</button>
+        <button class="tab-btn" id="tab-forge-btn">⚒️ Forge</button>
       </div>
 
       <div class="inventory-main-content">
@@ -54,11 +56,13 @@ export class InventoryScreen extends UIScreen {
     // Tab buttons
     const tabEq = el.querySelector('#tab-equipment-btn');
     const tabMat = el.querySelector('#tab-materials-btn');
+    const tabForge = el.querySelector('#tab-forge-btn');
 
     tabEq.addEventListener('click', () => {
       this.activeTab = 'equipment';
       tabEq.classList.add('active');
       tabMat.classList.remove('active');
+      tabForge.classList.remove('active');
       this.renderInventoryGrid();
     });
 
@@ -66,6 +70,15 @@ export class InventoryScreen extends UIScreen {
       this.activeTab = 'materials';
       tabMat.classList.add('active');
       tabEq.classList.remove('active');
+      tabForge.classList.remove('active');
+      this.renderInventoryGrid();
+    });
+
+    tabForge.addEventListener('click', () => {
+      this.activeTab = 'forge';
+      tabForge.classList.add('active');
+      tabEq.classList.remove('active');
+      tabMat.classList.remove('active');
       this.renderInventoryGrid();
     });
 
@@ -77,6 +90,9 @@ export class InventoryScreen extends UIScreen {
     this.eventBus.on(EventNames.EQUIPMENT_EQUIPPED, this.onEquipmentUpdated);
     this.eventBus.on(EventNames.EQUIPMENT_UNEQUIPPED, this.onEquipmentUpdated);
     this.eventBus.on(EventNames.EQUIPMENT_ENHANCED, this.onEquipmentUpdated);
+    this.eventBus.on(EventNames.FORGE_CRAFTED, this.onEquipmentUpdated);
+    this.eventBus.on(EventNames.FORGE_LEVELED, this.onEquipmentUpdated);
+    this.eventBus.on(EventNames.EQUIPMENT_REFORGED, this.onEquipmentUpdated);
     this.renderInventoryGrid();
   }
 
@@ -85,6 +101,9 @@ export class InventoryScreen extends UIScreen {
     this.eventBus.off(EventNames.EQUIPMENT_EQUIPPED, this.onEquipmentUpdated);
     this.eventBus.off(EventNames.EQUIPMENT_UNEQUIPPED, this.onEquipmentUpdated);
     this.eventBus.off(EventNames.EQUIPMENT_ENHANCED, this.onEquipmentUpdated);
+    this.eventBus.off(EventNames.FORGE_CRAFTED, this.onEquipmentUpdated);
+    this.eventBus.off(EventNames.FORGE_LEVELED, this.onEquipmentUpdated);
+    this.eventBus.off(EventNames.EQUIPMENT_REFORGED, this.onEquipmentUpdated);
   }
 
   onInventoryUpdated() {
@@ -101,6 +120,12 @@ export class InventoryScreen extends UIScreen {
     if (!gridEl || !detailEl) return;
 
     gridEl.innerHTML = '';
+    gridEl.classList.toggle('forge-grid', this.activeTab === 'forge');
+
+    if (this.activeTab === 'forge') {
+      this.renderForgeTab(gridEl, detailEl);
+      return;
+    }
 
     if (this.activeTab === 'materials') {
       const materials = this.systems.inventorySystem.listItems();
@@ -129,7 +154,7 @@ export class InventoryScreen extends UIScreen {
     const equipmentList = this.systems.inventorySystem.listEquipment();
 
     if (equipmentList.length === 0) {
-      gridEl.innerHTML = `<div class="empty-roster-state"><p>No equipment owned. Use debug [ +Gear ] to grant relics.</p></div>`;
+      gridEl.innerHTML = `<div class="empty-roster-state"><p>No equipment owned. Use debug [ +Gear ] to grant relics or craft at the Forge.</p></div>`;
       this.renderEquipmentDetail(null);
       return;
     }
@@ -150,6 +175,8 @@ export class InventoryScreen extends UIScreen {
 
       const boundTag = instance.boundHeroInstanceId ? '<span class="bound-tag">EQUIPPED</span>' : '';
       const tierTag = instance.enhancementTier > 0 ? `<span class="tier-tag">+${instance.enhancementTier}</span>` : '';
+      const qt = instance.qualityTier || 1;
+      const qColor = QUALITY_COLORS[qt - 1] || '#94a3b8';
 
       card.innerHTML = `
         <div class="hero-card-header">
@@ -158,6 +185,7 @@ export class InventoryScreen extends UIScreen {
         </div>
         <div class="hero-card-body">
           <div class="hero-card-title">${def.name}</div>
+          <div style="font-size:10px;font-weight:800;color:${qColor};">${QUALITY_NAMES[qt - 1]}</div>
           ${boundTag}
         </div>
       `;
@@ -165,6 +193,14 @@ export class InventoryScreen extends UIScreen {
       card.addEventListener('click', () => {
         this.selectedEquipmentId = instance.instanceId;
         this.renderInventoryGrid();
+      });
+
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          this.selectedEquipmentId = instance.instanceId;
+          this.renderInventoryGrid();
+        }
       });
 
       gridEl.appendChild(card);
@@ -177,6 +213,56 @@ export class InventoryScreen extends UIScreen {
     }
   }
 
+  renderForgeTab(gridEl, detailEl) {
+    if (!this.systems.forgeSystem) return;
+    const forge = this.systems.forgeSystem.getForge();
+    const xpNeed = forge.level * 100;
+    gridEl.innerHTML = `
+      <div class="forge-header-bar" style="grid-column: 1 / -1;">
+        <div style="display:flex;justify-content:space-between;">
+          <span class="text-gold" style="font-weight:800;">🔥 FORGE LEVEL ${forge.level}</span>
+          <span class="text-muted" style="font-size:11px;">Crafts: ${forge.craftCount} • Epic pity: ${forge.critPity}/5</span>
+        </div>
+        <div class="forge-xp-track"><div class="forge-xp-fill" style="width:${Math.min(100, (forge.xp / xpNeed) * 100)}%"></div></div>
+        <span class="text-muted" style="font-size:10px;">${forge.xp}/${xpNeed} XP — higher levels unlock recipes & boost Epic/Legendary odds</span>
+      </div>
+    `;
+    this.systems.forgeSystem.listRecipes().forEach(recipe => {
+      const def = this.systems.equipmentSystem.getEquipmentDef(recipe.outputEquipmentId);
+      if (!def) return;
+      const check = this.systems.forgeSystem.canCraft(recipe);
+      const row = document.createElement('div');
+      row.className = `recipe-row ${check.levelLocked ? 'locked' : ''}`;
+      let matsHtml = '';
+      recipe.materials.forEach(m => {
+        const owned = this.systems.inventorySystem.getItemCount(m.itemId);
+        const itemDef = this.systems.inventorySystem.getItemDef(m.itemId);
+        const ok = owned >= m.amount;
+        matsHtml += `<span class="mat-chip ${ok ? 'ok' : 'lack'}">${itemDef ? itemDef.iconGlyph : '•'} ${owned}/${m.amount}</span>`;
+      });
+      const alloys = this.systems.economySystem.getBalance('starforge_alloys');
+      matsHtml += `<span class="mat-chip ${alloys >= recipe.alloyCost ? 'ok' : 'lack'}">⚙️ ${alloys}/${recipe.alloyCost}</span>`;
+      row.innerHTML = `
+        <span class="recipe-name">${def.name}</span>
+        <div class="recipe-mats">${matsHtml}</div>
+        <button class="btn btn-primary btn-sm" ${check.ok ? '' : 'disabled'}>
+          ${check.levelLocked ? `🔒 Lv ${recipe.forgeLevelRequired}` : 'Forge'}
+        </button>
+      `;
+      const btn = row.querySelector('button');
+      btn.addEventListener('click', () => {
+        btn.disabled = true;
+        btn.textContent = '⚒️ Forging...';
+        setTimeout(() => {
+          const res = this.systems.forgeSystem.craft(recipe.id);
+          if (res.success && this.systems.audioManager) this.systems.audioManager.playForgeHammer();
+        }, 900);
+      });
+      gridEl.appendChild(row);
+    });
+    detailEl.innerHTML = `<div class="detail-empty">Forge relics from Hollow Remnants & Veiled Essence.<br>Epic pity guarantees a high-quality craft after 5 misses.</div>`;
+  }
+
   renderEquipmentDetail(instance) {
     const detailEl = this.element.querySelector('#inventory-detail-panel');
     if (!detailEl) return;
@@ -187,7 +273,9 @@ export class InventoryScreen extends UIScreen {
     }
 
     const def = this.systems.equipmentSystem.getEquipmentDef(instance.definitionId);
-    const tierMult = 1 + 0.05 * instance.enhancementTier;
+    const qt = instance.qualityTier || 1;
+    const qualityMult = QUALITY_MULTS[qt - 1] || 1;
+    const tierMult = (1 + 0.05 * instance.enhancementTier) * qualityMult;
 
     let baseStatsHtml = '';
     for (const [k, v] of Object.entries(def.baseStats)) {
@@ -220,6 +308,19 @@ export class InventoryScreen extends UIScreen {
       heroOptionsHtml += `<option value="${h.instanceId}" ${selected}>${name} (L${h.level})</option>`;
     });
 
+    const reforgeHtml = instance.affixes.length > 0 ? `
+      <div class="equip-assign-box">
+        <label for="reforge-lock-select">Reforge Affixes (30 Alloys + 50 Shards):</label>
+        <div class="equip-assign-controls">
+          <select id="reforge-lock-select" class="ui-select">
+            <option value="-1">No lock (free reroll all)</option>
+            ${instance.affixes.map((a, i) => `<option value="${i}">Lock #${i + 1} (${a.statKey.toUpperCase()})</option>`).join('')}
+          </select>
+          <button class="btn btn-secondary" id="eq-reforge-btn">🎲 Reforge</button>
+        </div>
+      </div>
+    ` : '';
+
     detailEl.innerHTML = `
       <div class="detail-header">
         <div class="detail-title-group">
@@ -230,11 +331,12 @@ export class InventoryScreen extends UIScreen {
 
       <div class="detail-badge-row">
         <div id="eq-detail-rarity-badge-host"></div>
+        <span class="quality-tag" id="eq-quality-tag"></span>
         <span class="detail-tag">${def.slot}</span>
       </div>
 
       <div class="detail-stats-section">
-        <h3>Base Stats (+5% per Tier)</h3>
+        <h3>Base Stats (+5%/tier × Quality)</h3>
         <div class="stats-grid">${baseStatsHtml}</div>
       </div>
 
@@ -242,6 +344,8 @@ export class InventoryScreen extends UIScreen {
         <h3>Random Affixes</h3>
         <div class="affix-list-row">${affixesHtml}</div>
       </div>
+
+      ${reforgeHtml}
 
       <div class="equip-assign-box">
         <label for="eq-hero-select">Equip to Hero:</label>
@@ -261,6 +365,28 @@ export class InventoryScreen extends UIScreen {
 
     const badgeHost = detailEl.querySelector('#eq-detail-rarity-badge-host');
     if (badgeHost) badgeHost.appendChild(RarityBadge.create(def.rarity));
+
+    const qTag = detailEl.querySelector('#eq-quality-tag');
+    if (qTag) {
+      const glyphs = ['○', '●', '▲', '★', '✦'];
+      qTag.innerHTML = `<span class="cb-glyph" aria-hidden="true">${glyphs[qt - 1]}</span>${QUALITY_NAMES[qt - 1]}`;
+      qTag.style.background = QUALITY_COLORS[qt - 1];
+      qTag.style.color = '#0f172a';
+      qTag.title = `Quality: ${QUALITY_NAMES[qt - 1]} (×${QUALITY_MULTS[qt - 1]} stats)`;
+    }
+
+    // Reforge Handler
+    const reforgeBtn = detailEl.querySelector('#eq-reforge-btn');
+    if (reforgeBtn) {
+      reforgeBtn.addEventListener('click', () => {
+        const lockSel = detailEl.querySelector('#reforge-lock-select');
+        const lockIdx = parseInt(lockSel.value, 10);
+        const res = this.systems.equipmentSystem.reforgeAffixes(instance.instanceId, lockIdx >= 0 ? lockIdx : null);
+        if (!res.success && this.systems.notificationSystem) {
+          this.systems.notificationSystem.show(`⚠️ Reforge failed: ${res.reason.replace('_', ' ')}.`, 'high');
+        }
+      });
+    }
 
     // Assign Hero Handler
     const assignBtn = detailEl.querySelector('#eq-assign-btn');

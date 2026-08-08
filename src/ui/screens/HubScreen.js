@@ -263,8 +263,13 @@ export class HubScreen extends UIScreen {
         const deployBtn = card.querySelector('.deploy-btn');
         deployBtn.addEventListener('click', () => {
           const res = this.systems.expeditionSystem.startExpedition(slotId, select.value);
-          if (!res.success) {
-            alert(`Deploy Failed: ${res.reason}`);
+          if (!res.success && this.systems.notificationSystem) {
+            this.systems.notificationSystem.show(`⚠️ Deploy Failed: ${res.reason}`, 'high');
+          } else if (res.warning && this.systems.notificationSystem) {
+            this.systems.notificationSystem.show(
+              `⚠️ Risky rift: team power ${res.teamPower} vs recommended ${res.recommended}.`,
+              'medium'
+            );
           }
         });
       } else {

@@ -1,3 +1,5 @@
+import { PortraitResolver } from '@/ui/components/PortraitResolver.js';
+
 export class MissionDetailModal {
   constructor() {
     this.id = 'MissionDetailModal';
@@ -25,6 +27,7 @@ export class MissionDetailModal {
           <h2>${mission.name}</h2>
         </div>
         <div class="modal-body">
+          <div class="mission-region-splash"></div>
           <p class="mission-lore">${mission.loreText}</p>
           <div class="mission-info-grid">
             <div class="info-row"><span>Enemy Tier:</span><strong class="text-gold">Tier ${mission.enemyTier}</strong></div>
@@ -41,6 +44,13 @@ export class MissionDetailModal {
         </div>
       </div>
     `;
+
+    const splashHost = this.element.querySelector('.mission-region-splash');
+    if (splashHost && payload.mission?.regionId) {
+      PortraitResolver.resolveRegionSplash(payload.mission.regionId).then(url => {
+        if (url && splashHost.isConnected) splashHost.style.backgroundImage = `url('${url}')`;
+      });
+    }
 
     this.element.querySelector('#mission-close-btn').addEventListener('click', () => onClose());
 

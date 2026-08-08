@@ -1,5 +1,6 @@
 import audioCatData from '@/data/presentation/audioCatalogue.json';
 import { ProceduralAudioKit } from './ProceduralAudioKit.js';
+import { MusicEngine } from './MusicEngine.js';
 import { EventNames } from '@/config/EventNames.js';
 import { logger } from '@/utils/logger.js';
 
@@ -56,6 +57,9 @@ export class AudioManager {
     this.buses.ui.connect(this.buses.master);
     this.buses.master.connect(this.ctx.destination);
 
+    this.musicEngine = new MusicEngine(this.ctx, this.buses.music);
+    this._pendingBed = null;
+
     this.updateVolumes();
   }
 
@@ -64,10 +68,18 @@ export class AudioManager {
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().then(() => {
         this.isUnlocked = true;
+        if (this._pendingBed && this.musicEngine) {
+          this.musicEngine.startBed(this._pendingBed);
+          this._pendingBed = null;
+        }
         logger.info('AudioManager: WebAudio context unlocked via user interaction.');
       });
     } else if (this.ctx) {
       this.isUnlocked = true;
+      if (this._pendingBed && this.musicEngine) {
+        this.musicEngine.startBed(this._pendingBed);
+        this._pendingBed = null;
+      }
     }
   }
 
@@ -111,9 +123,23 @@ export class AudioManager {
     this.kit.playRarityReveal(this.ctx, this.buses.ui, rarity);
   }
 
+  setMusicBed(bedId) {
+    if (!this.isUnlocked || !this.musicEngine) { this._pendingBed = bedId; return; }
+    this._pendingBed = null;
+    bedId ? this.musicEngine.startBed(bedId) : this.musicEngine.stopBed();
+  }
+  duckMusic(db = -6, ms = 1500) { if (this.musicEngine) this.musicEngine.duck(db, ms); }
+  playRoleMotif(role) { if (this.isUnlocked) this.kit.playRoleMotif(this.ctx, this.buses.ui, role); }
+
   playVictoryMotif() {
     if (!this.isUnlocked) return;
+    this.duckMusic(-6, 2000);
     this.kit.playVictoryMotif(this.ctx, this.buses.ui);
+  }
+
+  playForgeHammer() {
+    if (!this.isUnlocked) return;
+    this.kit.playForgeHammer(this.ctx, this.buses.combat);
   }
 
   playSummonHum(durationMs = 1200) {
@@ -148,6 +174,7 @@ export class AudioManager {
 
   playMythicCascade() {
     if (!this.isUnlocked) return;
+    this.duckMusic(-6, 2000);
     this.kit.playMythicCascade(this.ctx, this.buses.ui);
   }
 
@@ -163,6 +190,10 @@ export class AudioManager {
   dispose() {
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
     this.eventBus.off(EventNames.SETTINGS_UPDATED, this.onSettingsUpdated);
+    if (this.musicEngine) {
+      this.musicEngine.dispose();
+      this.musicEngine = null;
+    }
     if (this.ctx) {
       this.ctx.close();
       this.ctx = null;

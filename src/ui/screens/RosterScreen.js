@@ -5,8 +5,10 @@ import { RarityBadge } from '@/ui/components/RarityBadge.js';
 import { StatCalculator } from '@/systems/hero/StatCalculator.js';
 import { StatsComposer } from '@/systems/hero/StatsComposer.js';
 import { EchoEffigy } from '@/ui/components/EchoEffigy.js';
+import { ConfirmModal } from '@/ui/modals/ConfirmModal.js';
 import { GameStateId } from '@/state/GameStateManager.js';
 import { EventNames } from '@/config/EventNames.js';
+import { PortraitResolver } from '@/ui/components/PortraitResolver.js';
 import { logger } from '@/utils/logger.js';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -21,6 +23,9 @@ const RARITY_RANK = Object.freeze({
 });
 
 const EQUIPMENT_SLOTS = Object.freeze(['weapon', 'armor', 'charm', 'sigil', 'core']);
+
+/** Aether Flux cost per level-up: level × 20. */
+const LEVEL_UP_FLUX_COST_PER_LEVEL = 20;
 
 // ─── RosterScreen ─────────────────────────────────────────────────────────────
 
@@ -151,11 +156,13 @@ export class RosterScreen extends UIScreen {
 
   onShow() {
     this.eventBus.on(EventNames.ROSTER_UPDATED, this.onRosterUpdated);
+    this.eventBus.on(EventNames.CURRENCY_CHANGED, this.onRosterUpdated); // NEW: refresh cost affordance
     this.renderRosterGrid();
   }
 
   onHide() {
     this.eventBus.off(EventNames.ROSTER_UPDATED, this.onRosterUpdated);
+    this.eventBus.off(EventNames.CURRENCY_CHANGED, this.onRosterUpdated); // NEW
     this._disposeEffigy();
   }
 
@@ -316,7 +323,7 @@ export class RosterScreen extends UIScreen {
     }
 
     const rarityDef = this.systems.heroSystem.getRarity(definition.rarity);
-    const levelCap = rarityDef ? rarityDef.levelCap : 40;
+    const levelCap = (rarityDef ? rarityDef.levelCap : 40) + (instance.ascensionTier || 0) * 10;
 
     const eqBonuses = this.systems.equipmentSystem
       ? this.systems.equipmentSystem.getEquippedBonuses(instance.instanceId)
@@ -387,6 +394,7 @@ export class RosterScreen extends UIScreen {
 
     // ── Single innerHTML assignment with all content ──
     this.detailPanelEl.innerHTML = `
+      <div class="detail-splash-host" id="detail-splash-host"></div>
       <div class="detail-header">
         <div class="effigy-3d-host" id="effigy-3d-host"></div>
         <div class="detail-header-info">
@@ -419,9 +427,19 @@ export class RosterScreen extends UIScreen {
         <h3>Skills</h3>
         <div class="skills-list">${skillsHtml}</div>
       </div>
+      <div class="detail-ascension-section">
+        <h3>Star Rank (Synthesis)</h3>
+        <div class="star-rank-row" id="detail-star-row"></div>
+        <div class="ascension-quote" id="detail-ascension-quote"></div>
+      </div>
+      <div class="detail-ascension-section">
+        <h3>Resonance Bond</h3>
+        <div class="star-rank-row" id="detail-bond-level"></div>
+        <div class="ascension-quote" id="detail-bond-quote"></div>
+      </div>
       <div class="detail-actions">
         <button class="btn btn-primary btn-block" id="detail-levelup-btn" ${isAtCap ? 'disabled' : ''}>
-          ${isAtCap ? 'Level Cap Reached' : `Level Up (0 Flux)`}
+          ${isAtCap ? 'Level Cap Reached' : `Level Up (${instance.level * LEVEL_UP_FLUX_COST_PER_LEVEL} Flux)`}
         </button>
       </div>
     `;
@@ -436,6 +454,9 @@ export class RosterScreen extends UIScreen {
         logger.warn('RosterScreen: Failed to create EchoEffigy.', err);
       }
     }
+
+    const splashHost = this.detailPanelEl.querySelector('#detail-splash-host');
+    if (splashHost) PortraitResolver.upgradeBackground(splashHost, definition, 'splash');
 
     // ── Rarity Badge ──
     const badgeHost = this.detailPanelEl.querySelector('#detail-rarity-badge-host');
@@ -464,15 +485,130 @@ export class RosterScreen extends UIScreen {
       });
     }
 
-    // ── Level Up Button ──
+    // ── Star Ascension (M1 Synthesis) ──
+    const starRow = this.detailPanelEl.querySelector('#detail-star-row');
+    const quoteEl = this.detailPanelEl.querySelector('#detail-ascension-quote');
+    const ascendBtnHost = this.detailPanelEl.querySelector('.detail-ascension-section');
+    if (starRow) {
+      const tier = instance.ascensionTier || 0;
+      starRow.textContent = '★'.repeat(tier + 1) + '☆'.repeat(Math.max(0, 4 - tier));
+    }
+    if (quoteEl && ascendBtnHost) {
+      const quote = this.systems.rosterSystem.getAscensionQuote(instance.instanceId);
+      const btn = document.createElement('button');
+      btn.className = 'btn btn-primary btn-block';
+      btn.id = 'detail-ascend-btn';
+
+      if (!quote || quote.maxed) {
+        quoteEl.innerHTML = `<span class="text-gold">Maximum Star Rank reached.</span>`;
+        btn.disabled = true;
+        btn.textContent = '★ Max Star Rank';
+      } else {
+        const canDupes = quote.dupesOwned >= quote.dupeCost;
+        const canShards = quote.shardsOwned >= quote.shardCost;
+        quoteEl.innerHTML = `
+          <span>${quote.currentStar}★ → <strong class="text-gold">${quote.nextStar}★</strong> : +10% stats, +10 level cap</span>
+          <span class="text-muted">Cost: ${quote.dupeCost} duplicates (own ${quote.dupesOwned})</span>
+          <span class="text-muted">or ${quote.shardCost} Loom Shards (own ${quote.shardsOwned})</span>
+        `;
+        btn.disabled = !(canDupes || canShards);
+        btn.textContent = `Ascend to ${quote.nextStar}★`;
+        btn.title = btn.disabled ? 'Need more duplicates or Loom Shards' : 'Ascend Star Rank';
+        btn.addEventListener('click', () => {
+          if (!this.systems.modalManager) return;
+          this.systems.modalManager.openModal(new ConfirmModal(), {
+            title: `Ascend ${definition.name} to ${quote.nextStar}★?`,
+            message: `Star ${quote.nextStar} grants +10% base stats and +10 level cap. ` +
+              `Duplicates are consumed first (${quote.dupeCost}), otherwise ${quote.shardCost} Loom Shards.`,
+            confirmLabel: 'Ascend',
+            cancelLabel: 'Cancel',
+            onConfirm: () => {
+              const res = this.systems.rosterSystem.ascendStar(instance.instanceId);
+              if (this.systems.notificationSystem) {
+                this.systems.notificationSystem.show(
+                  res.success
+                    ? `🌟 ${definition.name} ascended to ${res.newStarRank}★!`
+                    : '⚠️ Ascension failed: insufficient materials.',
+                  res.success ? 'medium' : 'high'
+                );
+              }
+            }
+          });
+        });
+      }
+      ascendBtnHost.appendChild(btn);
+    }
+
+    // ── Resonance Bond (M1.3) ──
+    const bondLevelEl = this.detailPanelEl.querySelector('#detail-bond-level');
+    const bondQuoteEl = this.detailPanelEl.querySelector('#detail-bond-quote');
+    if (bondLevelEl && bondQuoteEl && this.systems.bondSystem) {
+      const bond = this.systems.bondSystem.getBond(definition.id);
+      bondLevelEl.textContent = `Lv ${bond.level} / 10`;
+      const xpNeed = bond.level * 50;
+      const gifts = this.systems.inventorySystem
+        ? this.systems.inventorySystem.listItems().filter(i => i.definition && i.definition.category === 'gift')
+        : [];
+      bondQuoteEl.innerHTML = `
+        <span class="bond-dialogue">“${this.systems.bondSystem.getDialogue(definition.id)}”</span>
+        <span class="text-muted">${bond.level >= 10 ? 'Bond at maximum resonance.' : `Bond XP: ${bond.xp}/${xpNeed} (+10 per battle, +25 per gift)`}</span>
+      `;
+      if (gifts.length > 0 && bond.level < 10) {
+        const giftBtn = document.createElement('button');
+        giftBtn.className = 'btn btn-secondary btn-block';
+        giftBtn.textContent = `${gifts[0].definition.iconGlyph} Give ${gifts[0].definition.name} (${gifts[0].count})`;
+        giftBtn.addEventListener('click', () => {
+          const ok = this.systems.bondSystem.giveGift(definition.id, gifts[0].definition.id);
+          if (!ok && this.systems.notificationSystem) {
+            this.systems.notificationSystem.show('⚠️ No gift available. Gifts return from Rift Expeditions.', 'high');
+          }
+        });
+        bondQuoteEl.appendChild(giftBtn);
+      }
+    }
+
+    // ── Level Up Button (costs Aether Flux) ──
     const levelBtn = this.detailPanelEl.querySelector('#detail-levelup-btn');
-    if (levelBtn && !isAtCap) {
-      levelBtn.addEventListener('click', () => {
-        if (this.systems.rosterSystem) {
+    if (levelBtn) {
+      const fluxCost = instance.level * LEVEL_UP_FLUX_COST_PER_LEVEL;
+      const fluxBalance = this.systems.economySystem
+        ? this.systems.economySystem.getBalance('aether_flux')
+        : 0;
+      const canAfford = fluxBalance >= fluxCost;
+
+      if (isAtCap) {
+        levelBtn.disabled = true;
+        levelBtn.textContent = 'Level Cap Reached';
+      } else {
+        levelBtn.textContent = `Level Up (${fluxCost} Flux)`;
+        levelBtn.disabled = !canAfford;
+        if (!canAfford) {
+          levelBtn.title = `Requires ${fluxCost} Aether Flux (you have ${fluxBalance}).`;
+        }
+
+        levelBtn.addEventListener('click', () => {
+          if (!this.systems.economySystem || !this.systems.rosterSystem) return;
+
+          // Transactional spend — fails safely if balance changed
+          const spent = this.systems.economySystem.spend(
+            'aether_flux',
+            fluxCost,
+            `hero_levelup_${instance.instanceId}`
+          );
+          if (!spent) {
+            if (this.systems.notificationSystem) {
+              this.systems.notificationSystem.show(
+                `⚠️ Not enough Aether Flux. Level up costs ${fluxCost}.`,
+                'high'
+              );
+            }
+            return;
+          }
+
           const reqXp = StatCalculator.xpToNext(instance.level);
           this.systems.rosterSystem.grantExperience(instance.instanceId, reqXp);
-        }
-      });
+        });
+      }
     }
   }
 

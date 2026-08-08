@@ -309,6 +309,19 @@ export class Engine {
     });
   }
 
+  /**
+   * Forces a single render pass while rendering is paused.
+   * Used to refresh the frozen canvas after scene switches in hub states.
+   */
+  renderOnce() {
+    if (this.renderSurface && this.sceneManager) {
+      this.renderSurface.render(
+        this.sceneManager.getRenderScene(),
+        this.sceneManager.getActiveCamera()
+      );
+    }
+  }
+
   // ─── Event Handlers ───────────────────────────────────────────────────────
 
   /**

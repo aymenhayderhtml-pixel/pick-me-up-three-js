@@ -57,12 +57,16 @@ export class CombatPresenter {
     this._onUnitDied = this._onUnitDied.bind(this);
     this._onVictory = this._onVictory.bind(this);
     this._onDefeat = this._onDefeat.bind(this);
+    this._onFrameTick = this._onFrameTick.bind(this);
 
     // Subscribe to combat events
     this.eventBus.on(EventNames.COMBAT_TURN_RESOLVED, this._onTurnResolved);
     this.eventBus.on(EventNames.COMBAT_UNIT_DIED, this._onUnitDied);
     this.eventBus.on(EventNames.COMBAT_VICTORY, this._onVictory);
     this.eventBus.on(EventNames.COMBAT_DEFEAT, this._onDefeat);
+
+    // NEW: drive damage-number lifecycle every frame
+    this.eventBus.on(EventNames.FRAME_TICK, this._onFrameTick);
 
     logger.info('CombatPresenter initialized with dynamic scene MoodDirector resolution.');
   }
@@ -134,6 +138,10 @@ export class CombatPresenter {
 
     // 5. Ultimate Moment (FeelTime dip + vignette)
     if (isUltimate) {
+      if (payload.actorSide === 'hero' && this.audioManager) {
+        this.audioManager.duckMusic(-6, 800);
+        if (typeof this.audioManager.playRoleMotif === 'function') this.audioManager.playRoleMotif(payload.actorRole);
+      }
       this._triggerUltimateMoment();
     }
   }
@@ -165,6 +173,18 @@ export class CombatPresenter {
     const moodDirector = this._getActiveMoodDirector();
     if (moodDirector) {
       moodDirector.applyProfile(DEFEAT_MOOD_PROFILE, DEFEAT_XFADE_MS);
+    }
+  }
+
+  // ─── Frame Update (drives DamageNumberLayer lifecycle) ─────────────────────
+  /**
+   * Per-frame update from Engine's FRAME_TICK event.
+   * Advances damage number fade/lifetime.
+   * @param {{ deltaTime: number, timestamp: number }} payload
+   */
+  _onFrameTick({ deltaTime }) {
+    if (this.dmgLayer) {
+      this.dmgLayer.update(deltaTime * 1000); // FRAME_TICK deltaTime is in seconds
     }
   }
 
@@ -221,6 +241,7 @@ export class CombatPresenter {
     this.eventBus.off(EventNames.COMBAT_UNIT_DIED, this._onUnitDied);
     this.eventBus.off(EventNames.COMBAT_VICTORY, this._onVictory);
     this.eventBus.off(EventNames.COMBAT_DEFEAT, this._onDefeat);
+    this.eventBus.off(EventNames.FRAME_TICK, this._onFrameTick); // NEW
 
     if (this.dmgLayer) {
       this.dmgLayer.dispose();

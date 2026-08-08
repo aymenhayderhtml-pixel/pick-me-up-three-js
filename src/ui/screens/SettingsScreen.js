@@ -115,6 +115,20 @@ export class SettingsScreen extends UIScreen {
           </div>
         </div>
 
+        <!-- Hollow Death Doctrine -->
+        <div class="spire-panel">
+          <div class="panel-header"><span class="panel-title">☠️ HOLLOW DEATH DOCTRINE</span></div>
+          <p class="danger-desc">When active, Echoes that fall in battle are unmade forever and join the Quiet Wall. Each fallen Echo grants a permanent +2% team stat blessing.</p>
+          <div class="setting-row">
+            <label for="hollow-death-select">Permadeath Mode:</label>
+            <select id="hollow-death-select" class="ui-select">
+              <option value="off">Off (Merciful)</option>
+              <option value="campaign">Campaign Only</option>
+              <option value="always">Always (The Hollow Way)</option>
+            </select>
+          </div>
+        </div>
+
         <!-- Save Slots Management -->
         <div class="spire-panel">
           <div class="panel-header">
@@ -122,6 +136,16 @@ export class SettingsScreen extends UIScreen {
             <button class="btn btn-secondary btn-sm interactive" id="save-now-btn">Save Active Now</button>
           </div>
           <div class="save-slots-grid" id="save-slots-container"></div>
+        </div>
+
+        <!-- Save Transfer -->
+        <div class="spire-panel">
+          <div class="panel-header"><span class="panel-title">💾 SAVE TRANSFER</span></div>
+          <div class="settings-grid">
+            <button class="btn btn-secondary" id="export-save-btn">⬇ Export Save (JSON)</button>
+            <button class="btn btn-secondary" id="import-save-btn">⬆ Import Save (JSON)</button>
+            <input type="file" id="import-save-file" accept=".json,application/json" style="display:none;">
+          </div>
         </div>
 
         <!-- Danger Zone -->
@@ -191,6 +215,16 @@ export class SettingsScreen extends UIScreen {
       }
     });
 
+    // ── Hollow Death Selector ──
+    const hdSelect = el.querySelector('#hollow-death-select');
+    if (hdSelect) {
+      hdSelect.addEventListener('change', (e) => {
+        if (this.systems.settingsSystem) {
+          this.systems.settingsSystem.setHollowDeathMode(e.target.value);
+        }
+      });
+    }
+
     // ── Save Active Now Button (FIX BUG-021: no alert) ──
     const saveNowBtn = el.querySelector('#save-now-btn');
     saveNowBtn.addEventListener('click', async () => {
@@ -207,6 +241,36 @@ export class SettingsScreen extends UIScreen {
         }
       }
     });
+
+    // ── Save Transfer Handlers ──
+    const exportBtn = el.querySelector('#export-save-btn');
+    if (exportBtn) {
+      exportBtn.addEventListener('click', async () => {
+        const json = await this.systems.saveSystem.exportActive();
+        if (!json) return this._showToast('⚠️ No active save to export.', 'high');
+        const blob = new Blob([json], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'aetherfall-save.json';
+        a.click();
+        URL.revokeObjectURL(a.href);
+        this._showToast('💾 Save exported.', 'medium');
+      });
+    }
+
+    const fileInput = el.querySelector('#import-save-file');
+    const importBtn = el.querySelector('#import-save-btn');
+    if (importBtn && fileInput) {
+      importBtn.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', async () => {
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+        const text = await file.text();
+        const res = await this.systems.saveSystem.importSave(text);
+        this._showToast(res.success ? '💾 Save imported! Reloading...' : `⚠️ Import failed: ${res.reason}`, res.success ? 'medium' : 'high');
+        if (res.success) setTimeout(() => window.location.reload(), 900);
+      });
+    }
 
     // ── Reset Progress Button ──
     const resetBtn = el.querySelector('#reset-progress-btn');
@@ -340,6 +404,9 @@ export class SettingsScreen extends UIScreen {
 
     const cSelect = this.element.querySelector('#ceremony-select');
     if (cSelect) cSelect.value = settings.ceremonyMode || 'auto';
+
+    const hdSelect = this.element.querySelector('#hollow-death-select');
+    if (hdSelect) hdSelect.value = settings.hollowDeathMode || 'off';
   }
 
   // ─── Save Slots View ──────────────────────────────────────────────────────

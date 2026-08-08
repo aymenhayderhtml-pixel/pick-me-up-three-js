@@ -68,7 +68,8 @@ export class CurrencyBar {
 
     const prefersReduced = typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const settingsReduced = this.settingsSystem?.getSettings()?.accessibility?.reducedMotion;
+    const s = this.settingsSystem ? this.settingsSystem.getSettings() : null;
+    const settingsReduced = s ? (s.reducedMotionOverride === true) : false;
 
     if (instant || prefersReduced || settingsReduced) {
       this.currentValues.astral_threads = this.targetValues.astral_threads;

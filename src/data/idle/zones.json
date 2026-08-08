@@ -6,7 +6,8 @@
     "recommendedPower": 300,
     "rewards": [
       { "type": "currency", "id": "aether_flux", "amount": 300 },
-      { "type": "item", "id": "item.hollow_remnant", "amount": 10 }
+      { "type": "item", "id": "item.hollow_remnant", "amount": 10 },
+      { "type": "item", "id": "item.gift_star_brass_cog", "amount": 1 }
     ]
   },
   {
@@ -17,7 +18,8 @@
     "rewards": [
       { "type": "currency", "id": "aether_flux", "amount": 1200 },
       { "type": "item", "id": "item.hollow_remnant", "amount": 40 },
-      { "type": "currency", "id": "starforge_alloys", "amount": 20 }
+      { "type": "currency", "id": "starforge_alloys", "amount": 20 },
+      { "type": "item", "id": "item.gift_threadwine", "amount": 1 }
     ]
   },
   {
@@ -28,7 +30,8 @@
     "rewards": [
       { "type": "currency", "id": "aether_flux", "amount": 2500 },
       { "type": "item", "id": "item.hollow_remnant", "amount": 80 },
-      { "type": "currency", "id": "starforge_alloys", "amount": 50 }
+      { "type": "currency", "id": "starforge_alloys", "amount": 50 },
+      { "type": "item", "id": "item.gift_lumen_petals", "amount": 1 }
     ]
   }
 ]

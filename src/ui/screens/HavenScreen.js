@@ -6,6 +6,9 @@ import { HavenCamera } from '@/ui/haven/HavenCamera.js';
 import { EventNames } from '@/config/EventNames.js';
 import havenLayout from '@/data/haven/havenLayout.json';
 import { resolveHavenArt } from '@/ui/haven/HavenArtResolver.js';
+import { MemorialModal } from '@/ui/modals/MemorialModal.js';
+import { QuestModal } from '@/ui/modals/QuestModal.js';
+import { TutorialModal } from '@/ui/modals/TutorialModal.js';
 import { logger } from '@/utils/logger.js';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -59,6 +62,7 @@ export class HavenScreen extends UIScreen {
     // ── Bound Handlers ──
     this.onIdleUpdated = this.onIdleUpdated.bind(this);
     this.onExpeditionUpdated = this.onExpeditionUpdated.bind(this);
+    this.onProsperityChanged = this.onProsperityChanged.bind(this);
   }
 
   // ─── Render ───────────────────────────────────────────────────────────────
@@ -84,6 +88,9 @@ export class HavenScreen extends UIScreen {
         <div class="screen-header-left"></div>
         <div class="screen-header-right">
           <div id="cbar-host"></div>
+          <button class="btn btn-ghost btn-sm interactive" id="haven-quests-btn" title="Quests & Achievements" aria-label="Quests">📜</button>
+          <button class="btn btn-ghost btn-sm interactive" id="haven-path-btn" title="Ascendant's Path" aria-label="Tutorial">📖</button>
+          <button class="btn btn-ghost btn-sm interactive" id="haven-memorial-btn" title="The Quiet Wall" aria-label="Memorial">🕯️</button>
           <button class="btn btn-ghost btn-sm interactive gear-settings-btn" id="haven-gear-btn"
                   title="Settings" aria-label="Settings">
             ⚙️
@@ -153,6 +160,37 @@ export class HavenScreen extends UIScreen {
       gearBtn.addEventListener('click', () => {
         if (this.systems.gameStateManager) {
           this.systems.gameStateManager.requestTransition(GameStateId.SETTINGS, 'haven_gear_button');
+        }
+      });
+    }
+
+    // Memorial button listener
+    const memBtn = el.querySelector('#haven-memorial-btn');
+    if (memBtn) {
+      memBtn.addEventListener('click', () => {
+        if (this.systems.modalManager) {
+          this.systems.modalManager.openModal(new MemorialModal(), {
+            rosterSystem: this.systems.rosterSystem,
+            heroSystem: this.systems.heroSystem
+          });
+        }
+      });
+    }
+
+    const questBtn = el.querySelector('#haven-quests-btn');
+    if (questBtn) {
+      questBtn.addEventListener('click', () => {
+        if (this.systems.modalManager && this.systems.questSystem) {
+          this.systems.modalManager.openModal(new QuestModal(), { questSystem: this.systems.questSystem });
+        }
+      });
+    }
+
+    const pathBtn = el.querySelector('#haven-path-btn');
+    if (pathBtn) {
+      pathBtn.addEventListener('click', () => {
+        if (this.systems.modalManager && this.systems.questSystem) {
+          this.systems.modalManager.openModal(new TutorialModal(), { questSystem: this.systems.questSystem });
         }
       });
     }
@@ -289,6 +327,16 @@ export class HavenScreen extends UIScreen {
     // Preload art with graceful degradation
     await this.preloadArt();
 
+    if (this.systems.questSystem && !sessionStorage.getItem('pathAutoShown')) {
+      const q = this.systems.questSystem.sliceHandle.get();
+      if (!q.pathDone && q.pathStep === 0) {
+        sessionStorage.setItem('pathAutoShown', '1');
+        if (this.systems.modalManager) {
+          this.systems.modalManager.openModal(new TutorialModal(), { questSystem: this.systems.questSystem });
+        }
+      }
+    }
+
     // Start HavenLife animation
     if (this.havenLife) {
       this.havenLife.start();
@@ -299,11 +347,13 @@ export class HavenScreen extends UIScreen {
       this.havenCamera.easeReturnFromDistrict(900);
     }
 
-    // Subscribe to idle/expedition events
+    // Subscribe to idle/expedition/prosperity events
     this.eventBus.on(EventNames.IDLE_CALCULATED, this.onIdleUpdated);
     this.eventBus.on(EventNames.IDLE_CLAIMED, this.onIdleUpdated);
     this.eventBus.on(EventNames.EXPEDITION_STARTED, this.onExpeditionUpdated);
     this.eventBus.on(EventNames.EXPEDITION_CLAIMED, this.onExpeditionUpdated);
+    this.eventBus.on(EventNames.MISSION_COMPLETED, this.onProsperityChanged);
+    this.eventBus.on(EventNames.ROSTER_UPDATED, this.onProsperityChanged);
 
     // Expedition completion check interval
     this.timerInterval = setInterval(() => {
@@ -373,6 +423,8 @@ export class HavenScreen extends UIScreen {
     this.eventBus.off(EventNames.IDLE_CLAIMED, this.onIdleUpdated);
     this.eventBus.off(EventNames.EXPEDITION_STARTED, this.onExpeditionUpdated);
     this.eventBus.off(EventNames.EXPEDITION_CLAIMED, this.onExpeditionUpdated);
+    this.eventBus.off(EventNames.MISSION_COMPLETED, this.onProsperityChanged);
+    this.eventBus.off(EventNames.ROSTER_UPDATED, this.onProsperityChanged);
 
     if (this.timerInterval) {
       clearInterval(this.timerInterval);
@@ -392,6 +444,31 @@ export class HavenScreen extends UIScreen {
 
   onExpeditionUpdated() {
     this.renderExpeditions();
+  }
+
+  // ─── Prosperity Live-Refresh (M0 polish) ──────────────────────────────────
+  async onProsperityChanged() {
+    if (!this.havenLife || !this.isVisible) return;
+    const prevTier = this.havenLife.anticipation.prosperityTier;
+    this.havenLife.evaluateAnticipationAndProsperity();
+    const newTier = this.havenLife.anticipation.prosperityTier;
+    if (newTier === prevTier) return;
+
+    // Re-resolve tier art + plaques for the new prosperity level
+    await this.preloadArt();
+
+    const tierName = (havenLayout.prosperity?.[newTier]?.name) || `Tier ${newTier}`;
+    if (this.systems.notificationSystem) {
+      this.systems.notificationSystem.show(
+        newTier > prevTier
+          ? `🏙️ The Haven flourishes: ${tierName}!`
+          : `🌫️ The Haven dims: ${tierName}.`,
+        'medium'
+      );
+    }
+    if (this.havenLife) {
+      this.havenLife.spawnBurst(50, 50, newTier > prevTier ? '#e5b849' : '#38bdf8', 30);
+    }
   }
 
   // ─── Idle View ────────────────────────────────────────────────────────────
@@ -461,7 +538,6 @@ export class HavenScreen extends UIScreen {
         deployBtn.addEventListener('click', () => {
           const res = this.systems.expeditionSystem.startExpedition(slotId, select.value);
           if (!res.success) {
-            // FIX BUG-021: Use NotificationSystem toast instead of alert()
             if (this.systems.notificationSystem) {
               this.systems.notificationSystem.show(
                 `⚠️ Deploy Failed: ${res.reason}`,
@@ -470,6 +546,11 @@ export class HavenScreen extends UIScreen {
             } else {
               logger.warn(`Expedition deploy failed: ${res.reason}`);
             }
+          } else if (res.warning && this.systems.notificationSystem) {
+            this.systems.notificationSystem.show(
+              `⚠️ Risky rift: team power ${res.teamPower} vs recommended ${res.recommended}.`,
+              'medium'
+            );
           }
         });
 

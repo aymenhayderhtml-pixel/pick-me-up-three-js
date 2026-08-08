@@ -11,6 +11,7 @@ export class SettingsSystem {
       quality: 'auto', // 'auto' | 'high' | 'balanced' | 'performance'
       reducedMotionOverride: null, // null | true | false
       ceremonyMode: 'auto', // 'auto' | 'full' | 'short'
+      hollowDeathMode: 'off', // 'off' | 'campaign' | 'always'
       audio: {
         master: 0.8,
         music: 0.6,
@@ -110,6 +111,14 @@ export class SettingsSystem {
     }, 'set_ceremony_mode');
 
     logger.info(`Settings: Summon Ceremony Mode set to [${mode}].`);
+    this.eventBus.emit(EventNames.SETTINGS_UPDATED, { settings: this.getSettings() });
+    return true;
+  }
+
+  setHollowDeathMode(mode) {
+    if (!['off', 'campaign', 'always'].includes(mode)) return false;
+    this.sliceHandle.update((draft) => { draft.hollowDeathMode = mode; }, 'set_hollow_death');
+    logger.info(`Settings: Hollow Death mode set to [${mode}].`);
     this.eventBus.emit(EventNames.SETTINGS_UPDATED, { settings: this.getSettings() });
     return true;
   }

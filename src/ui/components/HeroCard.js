@@ -1,6 +1,7 @@
 import { RarityBadge } from './RarityBadge.js';
 import { PortraitForge } from './PortraitForge.js';
 import { EquipmentSigils } from './EquipmentSigils.js';
+import { PortraitResolver } from './PortraitResolver.js';
 
 export class HeroCard {
   static create(heroInstance, heroDef, options = {}) {
@@ -49,6 +50,9 @@ export class HeroCard {
         ${pipsHtml}
       </div>
     `;
+
+    const portraitImg = card.querySelector('.card-portrait-img');
+    if (portraitImg) PortraitResolver.upgrade(portraitImg, heroDef);
 
     return card;
   }

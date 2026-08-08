@@ -100,6 +100,12 @@ export class BattleScene extends BaseScene {
     // ── Active Tween List (replaces setTimeout/setInterval) ──
     this._activeTweens = [];
 
+    // ── Unit Animation State (idle bob / lunge / sink tracking) ──
+    this._unitPhase = new Map();    // unitId -> random bob phase
+    this._isLunging = new Set();    // unitIds mid-lunge
+    this._sinkingUnits = new Set(); // unitIds mid-death-sink
+    this._ashMesh = null;           // instanced ash particle ref
+
     // ── Stored Context (for event cleanup in onDeactivate) ──
     this._storedContext = null;
 
@@ -174,6 +180,7 @@ export class BattleScene extends BaseScene {
     }
     partMesh.instanceMatrix.needsUpdate = true;
     this.environmentGroup.add(partMesh);
+    this._ashMesh = partMesh;
 
     // ── 5. Shared Unit Geometries/Materials ──
     this._heroGeo = new THREE.CapsuleGeometry(0.3, 0.8, 4, 8);
@@ -272,6 +279,8 @@ export class BattleScene extends BaseScene {
 
   _onCombatStarted({ heroUnits, enemyUnits }) {
     this.clearUnitMeshes();
+    this._sinkingUnits.clear();
+    this._isLunging.clear();
 
     // ── Spawn Hero Meshes (Left Side) ──
     heroUnits.forEach(unit => {
@@ -282,6 +291,7 @@ export class BattleScene extends BaseScene {
       this.entitiesGroup.add(mesh);
       this.unitMeshes.set(unit.unitId, mesh);
       this.unitOriginalPos.set(unit.unitId, mesh.position.clone());
+      this._unitPhase.set(unit.unitId, Math.random() * Math.PI * 2);
     });
 
     // ── Spawn Enemy Meshes (Right Side) ──
@@ -293,6 +303,7 @@ export class BattleScene extends BaseScene {
       this.entitiesGroup.add(mesh);
       this.unitMeshes.set(unit.unitId, mesh);
       this.unitOriginalPos.set(unit.unitId, mesh.position.clone());
+      this._unitPhase.set(unit.unitId, Math.random() * Math.PI * 2);
     });
 
     logger.info(
@@ -303,31 +314,40 @@ export class BattleScene extends BaseScene {
 
   _onTurnResolved({ actorId, targetId, crit }) {
     if (this.prefersReducedMotion) return;
-
     const actorMesh = this.unitMeshes.get(actorId);
     const targetMesh = this.unitMeshes.get(targetId);
     const origPos = this.unitOriginalPos.get(actorId);
 
-    // ── Lunge Animation (replaces setTimeout) ──
-    if (actorMesh && targetMesh && origPos) {
-      const dir = targetMesh.position.clone().sub(origPos).normalize().multiplyScalar(LUNGE_DISTANCE);
-      actorMesh.position.add(dir);
-
-      this._activeTweens.push(new TweenEntry(
-        null, null, 0, 0, LUNGE_DURATION_MS,
-        () => {
-          if (actorMesh && origPos) {
-            actorMesh.position.copy(origPos);
+    // ── Smooth Lunge: sine arc out-and-back (no teleport snap) ──
+    if (actorMesh && targetMesh && origPos && !this._isLunging.has(actorId)) {
+      const dir = new THREE.Vector3().subVectors(targetMesh.position, origPos);
+      dir.y = 0;
+      const fullDist = dir.length();
+      if (fullDist > 0.001) {
+        dir.normalize();
+        const lungeDist = Math.min(LUNGE_DISTANCE, fullDist * 0.45);
+        this._isLunging.add(actorId);
+        this._activeTweens.push(new TweenEntry(
+          null,
+          (t) => {
+            const k = Math.sin(Math.PI * t); // 0 → 1 → 0
+            actorMesh.position.x = origPos.x + dir.x * lungeDist * k;
+            actorMesh.position.z = origPos.z + dir.z * lungeDist * k;
+          },
+          0, 1, LUNGE_DURATION_MS * 2,
+          () => {
+            actorMesh.position.x = origPos.x;
+            actorMesh.position.z = origPos.z;
+            this._isLunging.delete(actorId);
           }
-        }
-      ));
+        ));
+      }
     }
 
-    // ── Target Emissive Flash (replaces setTimeout) ──
+    // ── Target Emissive Flash (unchanged) ──
     if (targetMesh && targetMesh.material) {
       const origColor = targetMesh.material.color.getHex();
       targetMesh.material.color.setHex(crit ? FLASH_COLOR_CRIT : FLASH_COLOR_NORMAL);
-
       this._activeTweens.push(new TweenEntry(
         null, null, 0, 0, FLASH_DURATION_MS,
         () => {
@@ -342,24 +362,21 @@ export class BattleScene extends BaseScene {
   _onUnitDied({ unitId }) {
     const mesh = this.unitMeshes.get(unitId);
     if (!mesh) return;
-
     if (this.prefersReducedMotion) {
       mesh.visible = false;
       return;
     }
-
-    // ── Death Sink Animation (replaces setInterval) ──
+    this._sinkingUnits.add(unitId);
     const startY = mesh.position.y;
     this._activeTweens.push(new TweenEntry(
       null,
-      (value) => {
-        mesh.position.y = value;
-      },
+      (value) => { mesh.position.y = value; },
       startY,
       startY - DEATH_SINK_DEPTH,
       DEATH_SINK_DURATION_MS,
       () => {
         mesh.visible = false;
+        this._sinkingUnits.delete(unitId);
       }
     ));
   }
@@ -373,26 +390,32 @@ export class BattleScene extends BaseScene {
    */
   onUpdate(delta, elapsed) {
     super.onUpdate(delta, elapsed);
-
     const dtMs = delta * 1000;
 
-    // ── Update MoodDirector lighting ──
-    if (this.moodDirector) {
-      this.moodDirector.update(dtMs);
+    if (this.moodDirector) this.moodDirector.update(dtMs);
+    if (this.vfxManager) this.vfxManager.update(dtMs);
+
+    // ── Ambient: slow ash drift so arena never looks frozen ──
+    if (this._ashMesh) {
+      this._ashMesh.rotation.y += delta * 0.03;
     }
 
-    // ── Update VFX pools ──
-    if (this.vfxManager) {
-      this.vfxManager.update(dtMs);
+    // ── Idle bob: alive units breathe (skips sinking units) ──
+    if (!this.prefersReducedMotion) {
+      for (const [unitId, mesh] of this.unitMeshes) {
+        if (!mesh.visible || this._sinkingUnits.has(unitId)) continue;
+        const orig = this.unitOriginalPos.get(unitId);
+        if (!orig) continue;
+        const phase = this._unitPhase.get(unitId) || 0;
+        mesh.position.y = orig.y + Math.sin(elapsed * 2.4 + phase) * 0.06;
+      }
     }
 
     // ── Process active tweens ──
     for (let i = this._activeTweens.length - 1; i >= 0; i--) {
       const tween = this._activeTweens[i];
       tween.update(dtMs);
-      if (tween.done) {
-        this._activeTweens.splice(i, 1);
-      }
+      if (tween.done) this._activeTweens.splice(i, 1);
     }
   }
 
@@ -426,6 +449,9 @@ export class BattleScene extends BaseScene {
     });
     this.unitMeshes.clear();
     this.unitOriginalPos.clear();
+    this._unitPhase.clear();
+    this._isLunging.clear();
+    this._sinkingUnits.clear();
   }
 
   // ─── Layer Isolation Check (Dev Only) ─────────────────────────────────────

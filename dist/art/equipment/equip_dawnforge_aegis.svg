@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="100%" height="100%">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#0c4a6e"/>
+      <stop offset="100%" stop-color="#0369a1"/>
+    </radialGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="50%" stop-color="#eab308"/>
+      <stop offset="100%" stop-color="#ca8a04"/>
+    </linearGradient>
+    <linearGradient id="lumenGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+  </defs>
+  <rect width="200" height="200" rx="16" fill="url(#bgGrad)" stroke="#38bdf8" stroke-width="3"/>
+  
+  <!-- Outer Shield Aura -->
+  <path d="M 50 35 L 150 35 L 150 100 Q 150 160 100 180 Q 50 160 50 100 Z" fill="none" stroke="#7dd3fc" stroke-width="2" opacity="0.4" filter="url(#glow)"/>
+  
+  <!-- Aegis Shield Body -->
+  <path d="M 55 40 L 145 40 L 145 100 Q 145 155 100 175 Q 55 155 55 100 Z" fill="#0f172a" stroke="url(#goldGrad)" stroke-width="4"/>
+  <path d="M 65 50 L 135 50 L 135 98 Q 135 145 100 162 Q 65 145 65 98 Z" fill="url(#lumenGrad)" opacity="0.3"/>
+  
+  <!-- Thread Gold Inlay Cross -->
+  <path d="M 100 45 L 100 165 M 60 85 L 140 85" stroke="url(#goldGrad)" stroke-width="5" filter="url(#glow)"/>
+  
+  <!-- Lumen Spire Crest -->
+  <polygon points="100,60 115,85 100,110 85,85" fill="url(#goldGrad)"/>
+  <circle cx="100" cy="85" r="8" fill="#38bdf8" filter="url(#glow)"/>
+  
+  <!-- Decorative Wings -->
+  <path d="M 70 65 Q 85 75 85 95 M 130 65 Q 115 75 115 95" stroke="url(#goldGrad)" stroke-width="2.5" fill="none"/>
+</svg>

@@ -2,7 +2,7 @@ import { SceneIds } from '@/config/SceneIds.js';
 
 export const AppConfig = Object.freeze({
   TITLE: 'Aetherfall: Endless Summons',
-  VERSION: '2.0.0',
+  VERSION: '3.0.0',
 
 
 

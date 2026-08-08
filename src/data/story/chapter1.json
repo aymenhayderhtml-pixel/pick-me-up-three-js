@@ -1,0 +1,27 @@
+[
+  { "id": "scene.1_1.pre", "trigger": { "type": "mission_pre", "missionId": "mission.1_1" }, "bg": "glasssteppe", "lines": [
+    { "speaker": "Sable", "heroId": "hero.sable_dawn_knot", "text": "The Glasssteppe shimmers with broken light, Ascendant. Stay behind my shield." },
+    { "speaker": "Edd", "heroId": "hero.edd_lantern_bearer", "text": "My lantern is lit. If anyone falls... I will guide them home." },
+    { "speaker": "You", "text": "Then let the first stitch be sewn. Walk tall, my Echoes." }
+  ]},
+  { "id": "scene.1_4.post", "trigger": { "type": "mission_post", "missionId": "mission.1_4" }, "bg": "drowned_choir", "lines": [
+    { "speaker": "Nym", "heroId": "hero.nym_drowned_chorus", "text": "The choir drowned singing, Ascendant. I still remember every note." },
+    { "speaker": "Sable", "heroId": "hero.sable_dawn_knot", "text": "Their hymn is yours now. Carry it gently." },
+    { "speaker": "You", "text": "The Spire hears them again. That is enough for today." }
+  ]},
+  { "id": "scene.1_7.pre", "trigger": { "type": "mission_pre", "missionId": "mission.1_7" }, "bg": "ironstar", "lines": [
+    { "speaker": "Torvun", "heroId": "hero.torvun_furnace_warden", "text": "Mind the furnaces! The Hollow taint chokes the star-bronze fires." },
+    { "speaker": "Kellen", "heroId": "hero.kellen_ashwright", "text": "Then we hammer it out the same way we forge anything — together." },
+    { "speaker": "You", "text": "Hold the breach. The Spire's heart still burns." }
+  ]},
+  { "id": "scene.1_10.pre", "trigger": { "type": "mission_pre", "missionId": "mission.1_10" }, "bg": "abyssal", "lines": [
+    { "speaker": "Aurel", "heroId": "hero.aurel_court_shard", "text": "The Colossus is a memory that refuses to fade. End it, Ascendant." },
+    { "speaker": "Sable", "heroId": "hero.sable_dawn_knot", "text": "Whatever it takes. We stand with you." },
+    { "speaker": "You", "text": "Then this is the last tide. Break it upon us." }
+  ]},
+  { "id": "scene.1_10.post", "trigger": { "type": "mission_post", "missionId": "mission.1_10" }, "bg": "abyssal", "lines": [
+    { "speaker": "Aurel", "heroId": "hero.aurel_court_shard", "text": "The threads settle. The frontier breathes again." },
+    { "speaker": "Edd", "heroId": "hero.edd_lantern_bearer", "text": "Look — the Haven lights. They are cheering for you." },
+    { "speaker": "You", "text": "Chapter One is closed. But the Loom still converges..." }
+  ]}
+]
