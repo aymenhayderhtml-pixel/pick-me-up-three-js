@@ -7,6 +7,8 @@ import { MoodDirector } from '@/scene/lighting/MoodDirector.js';
 import { VFXManager } from '@/scene/vfx/VFXManager.js';
 import { PresentationTimings } from '@/config/PresentationTimings.js';
 import { AppConfig } from '@/config/AppConfig.js';
+import { UnitModelFactory } from '@/scene/units/UnitModelFactory.js';
+import { ArenaBuilder } from '@/scene/arena/ArenaBuilder.js';
 import { logger } from '@/utils/logger.js';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -20,17 +22,10 @@ const DEATH_SINK_DEPTH = 0.8;
 const FLASH_COLOR_CRIT = 0xf43f5e;
 const FLASH_COLOR_NORMAL = 0xffffff;
 
-const HERO_BASE_COLOR = 0x38bdf8;
-const ENEMY_BASE_COLOR = 0xe5b849;
-
 const DEFAULT_REGION_PROFILE = 'region_glasssteppe';
 
 // ─── Animation State ──────────────────────────────────────────────────────────
 
-/**
- * Simple tween entry for per-frame animation updates.
- * Replaces setTimeout/setInterval with frame-synchronized animation.
- */
 class TweenEntry {
   constructor(target, property, from, to, durationMs, onComplete) {
     this.target = target;
@@ -68,25 +63,18 @@ class TweenEntry {
 
 // ─── BattleScene ──────────────────────────────────────────────────────────────
 
-/**
- * BattleScene — 3D Combat Arena
- *
- * Responsibilities:
- *   - Procedural low-poly arena (ground disc, ash particles)
- *   - Hero/enemy unit mesh spawning from active battle snapshot
- *   - Region-tinted mood lighting via MoodDirector
- *   - Turn-resolved animations (lunge, flash, death sink)
- *   - Event-driven combat visual feedback
- *
- * Draw call budget: ≤ 11 (ground + particles + up to 8 units + lights)
- */
 export class BattleScene extends BaseScene {
   constructor() {
     super(SceneIds.BATTLE);
 
-    // ── Unit Mesh Registry ──
-    this.unitMeshes = new Map(); // unitId -> Mesh
-    this.unitOriginalPos = new Map(); // unitId -> Vector3
+    // ── Unit Mesh & Model Registry ──
+    this.unitMeshes = new Map();       // unitId -> Mesh / Object3D
+    this.unitOriginalPos = new Map();  // unitId -> Vector3
+    this.unitFactory = new UnitModelFactory();
+    this.unitMixers = new Map();       // unitId -> AnimationMixer (GLB only)
+    this.unitActions = new Map();      // unitId -> { idle, attack, die }
+    this._arenaPropsMesh = null;
+    this._groundMat = null;
 
     // ── Accessibility ──
     this.prefersReducedMotion = typeof window !== 'undefined' &&
@@ -97,28 +85,22 @@ export class BattleScene extends BaseScene {
     this.moodDirector = new MoodDirector();
     this.vfxManager = new VFXManager();
 
-    // ── Active Tween List (replaces setTimeout/setInterval) ──
+    // ── Active Tween List ──
     this._activeTweens = [];
 
-    // ── Unit Animation State (idle bob / lunge / sink tracking) ──
+    // ── Unit Animation State ──
     this._unitPhase = new Map();    // unitId -> random bob phase
     this._isLunging = new Set();    // unitIds mid-lunge
     this._sinkingUnits = new Set(); // unitIds mid-death-sink
     this._ashMesh = null;           // instanced ash particle ref
 
-    // ── Stored Context (for event cleanup in onDeactivate) ──
+    // ── Stored Context ──
     this._storedContext = null;
 
     // ── Bound Event Handlers ──
     this._onCombatStarted = this._onCombatStarted.bind(this);
     this._onTurnResolved = this._onTurnResolved.bind(this);
     this._onUnitDied = this._onUnitDied.bind(this);
-
-    // ── Shared Geometries/Materials (created in onLoad) ──
-    this._heroGeo = null;
-    this._enemyGeo = null;
-    this._heroBaseMat = null;
-    this._enemyBaseMat = null;
   }
 
   // ─── Lifecycle: Load ──────────────────────────────────────────────────────
@@ -134,7 +116,7 @@ export class BattleScene extends BaseScene {
       context.renderScene.fog = new THREE.FogExp2(0x07090e, 0.015);
     }
 
-    // ── 2. Lights (children of scene root per architecture rule) ──
+    // ── 2. Lights ──
     const ambientLight = new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 0.6);
     const mainLight = new THREE.DirectionalLight(0xe5b849, 1.4);
     mainLight.position.set(5, 12, 8);
@@ -142,22 +124,22 @@ export class BattleScene extends BaseScene {
     rimLight.position.set(-6, 8, -10);
     this.lightsGroup.add(ambientLight, mainLight, rimLight);
 
-    // Wire lights to MoodDirector
     const fog = context.renderScene ? context.renderScene.fog : null;
     this.moodDirector.setLights(ambientLight, mainLight, rimLight, fog);
 
-    // ── 3. Ground Disc Arena (1 draw call) ──
+    // ── 3. Ground Disc Arena ──
     const groundGeo = new THREE.CylinderGeometry(8, 9, 0.4, 32);
     const groundMat = new THREE.MeshStandardMaterial({
       color: 0x111827,
       roughness: 0.8,
       metalness: 0.2
     });
+    this._groundMat = groundMat;
     const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.position.y = -0.2;
     this.environmentGroup.add(ground);
 
-    // ── 4. Instanced Ash Particles (1 draw call) ──
+    // ── 4. Instanced Ash Particles ──
     const particleCount = 100;
     const partGeo = new THREE.DodecahedronGeometry(0.04);
     const partMat = new THREE.MeshBasicMaterial({
@@ -182,19 +164,6 @@ export class BattleScene extends BaseScene {
     this.environmentGroup.add(partMesh);
     this._ashMesh = partMesh;
 
-    // ── 5. Shared Unit Geometries/Materials ──
-    this._heroGeo = new THREE.CapsuleGeometry(0.3, 0.8, 4, 8);
-    this._enemyGeo = new THREE.IcosahedronGeometry(0.45);
-    this._heroBaseMat = new THREE.MeshStandardMaterial({
-      color: HERO_BASE_COLOR,
-      roughness: 0.4
-    });
-    this._enemyBaseMat = new THREE.MeshStandardMaterial({
-      color: ENEMY_BASE_COLOR,
-      roughness: 0.5,
-      metalness: 0.3
-    });
-
     logger.info('BattleScene: Arena built successfully.');
   }
 
@@ -204,14 +173,12 @@ export class BattleScene extends BaseScene {
     super.onActivate(context);
     this._storedContext = context;
 
-    // ── 1. Subscribe Event Bus Listeners ──
     if (context.events) {
       context.events.on(EventNames.COMBAT_STARTED, this._onCombatStarted);
       context.events.on(EventNames.COMBAT_TURN_RESOLVED, this._onTurnResolved);
       context.events.on(EventNames.COMBAT_UNIT_DIED, this._onUnitDied);
     }
 
-    // ── 2. Guarantee Unit Meshes for Active Combat Snapshot ──
     const combatSystem = context.systems?.combatSystem;
     const activeBattle = typeof combatSystem === 'function' ? combatSystem()?.activeBattle : null;
 
@@ -219,55 +186,63 @@ export class BattleScene extends BaseScene {
       this._onCombatStarted(activeBattle);
     }
 
-    // ── 3. Apply Region Profile via MoodDirector ──
+    // Resolve Region / Tower arena profile
     const missionSystem = context.systems?.missionSystem;
+    const towerSystem = context.systems?.towerSystem;
     const activeMission = typeof missionSystem === 'function' ? missionSystem()?.getActiveMission() : null;
-    const rawRegionId = activeMission ? activeMission.regionId : DEFAULT_REGION_PROFILE;
-    const profileId = rawRegionId.replace('.', '_');
+    let regionKey = activeMission ? activeMission.regionId : null;
+    if (!regionKey && towerSystem && towerSystem.isRunActive && towerSystem.isRunActive()) {
+      const f = towerSystem.getCurrentFloor();
+      regionKey = f >= 25 ? 'region.abyssal' : f >= 20 ? 'region.ironstar' : f >= 15 ? 'region.drowned_choir'
+        : f >= 10 ? 'region.shadowveil' : f >= 5 ? 'region.watchtower' : 'region.glasssteppe';
+    }
+    regionKey = regionKey || DEFAULT_REGION_PROFILE;
+    const profileId = regionKey.replace('.', '_');
 
-    this.moodDirector.applyProfile(
-      profileId,
-      PresentationTimings.T_MOOD_XFADE || 600,
-      this.lightsGroup
-    );
+    this.moodDirector.applyProfile(profileId, PresentationTimings.T_MOOD_XFADE || 600, this.lightsGroup);
+    this.applyArena(profileId);
 
-    logger.info(
-      `BattleScene: Activated regional mood profile [${profileId}] ` +
-      `for mission [${activeMission ? activeMission.name : 'Neutral'}].`
-    );
+    logger.info(`BattleScene: Activated regional mood & arena [${profileId}].`);
 
-    // ── 4. Layer Isolation Check (dev only) ──
     if (AppConfig.debug?.sceneSwitcherEnabled) {
       this._performLayerIsolationCheck(context);
     }
   }
 
-  // ─── Lifecycle: Deactivate (fixes BUG-008) ────────────────────────────────
+  applyArena(profileId) {
+    if (this._arenaPropsMesh) {
+      this.environmentGroup.remove(this._arenaPropsMesh);
+      this._arenaPropsMesh.material.dispose();
+      this._arenaPropsMesh = null;
+    }
+    const arena = ArenaBuilder.build(profileId);
+    if (this._groundMat) this._groundMat.color.setHex(arena.groundColor);
+    if (arena.propsGeometry) {
+      this._arenaPropsMesh = new THREE.Mesh(
+        arena.propsGeometry,
+        new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.7, metalness: 0.15 })
+      );
+      this.environmentGroup.add(this._arenaPropsMesh);
+    }
+  }
+
+  // ─── Lifecycle: Deactivate ────────────────────────────────────────────────
 
   onDeactivate(context) {
-    // Use stored context if parameter is undefined (backward compat)
     const ctx = context || this._storedContext;
 
-    // ── Unsubscribe Event Listeners ──
     if (ctx && ctx.events) {
       ctx.events.off(EventNames.COMBAT_STARTED, this._onCombatStarted);
       ctx.events.off(EventNames.COMBAT_TURN_RESOLVED, this._onTurnResolved);
       ctx.events.off(EventNames.COMBAT_UNIT_DIED, this._onUnitDied);
     }
 
-    // ── Clear active tweens ──
     this._activeTweens.length = 0;
-
-    // ── Clear unit meshes ──
     this.clearUnitMeshes();
-
-    // ── Reset stored context ──
     this._storedContext = null;
 
     super.onDeactivate();
   }
-
-  // ─── Lifecycle: Unload ────────────────────────────────────────────────────
 
   onUnload() {
     this.clearUnitMeshes();
@@ -282,34 +257,50 @@ export class BattleScene extends BaseScene {
     this._sinkingUnits.clear();
     this._isLunging.clear();
 
-    // ── Spawn Hero Meshes (Left Side) ──
     heroUnits.forEach(unit => {
-      const mesh = new THREE.Mesh(this._heroGeo, this._heroBaseMat.clone());
+      const mesh = this.unitFactory.createUnitMesh(unit.role || 'vanguard', 'hero');
       const zPos = (unit.slot % 2 === 0) ? -1.2 : 1.2;
       const xPos = unit.slot < 2 ? -2.5 : -4.5;
-      mesh.position.set(xPos, 0.6, zPos);
+      mesh.position.set(xPos, 0, zPos);
       this.entitiesGroup.add(mesh);
       this.unitMeshes.set(unit.unitId, mesh);
       this.unitOriginalPos.set(unit.unitId, mesh.position.clone());
       this._unitPhase.set(unit.unitId, Math.random() * Math.PI * 2);
     });
 
-    // ── Spawn Enemy Meshes (Right Side) ──
     enemyUnits.forEach(unit => {
-      const mesh = new THREE.Mesh(this._enemyGeo, this._enemyBaseMat.clone());
+      const shape = UnitModelFactory.enemyShape(unit.behaviorProfile, unit.family);
+      const mesh = this.unitFactory.createUnitMesh(shape.role, 'enemy', shape.scale);
       const zPos = ((unit.slot % 3) - 1) * 1.5;
       const xPos = unit.slot < 3 ? 2.5 : 4.5;
-      mesh.position.set(xPos, 0.6, zPos);
+      mesh.position.set(xPos, 0, zPos);
       this.entitiesGroup.add(mesh);
       this.unitMeshes.set(unit.unitId, mesh);
       this.unitOriginalPos.set(unit.unitId, mesh.position.clone());
       this._unitPhase.set(unit.unitId, Math.random() * Math.PI * 2);
     });
 
-    logger.info(
-      `BattleScene: Spawned 3D unit meshes for ` +
-      `${heroUnits.length} heroes and ${enemyUnits.length} enemies.`
-    );
+    // Async GLB override for heroes (drop-in pipeline)
+    heroUnits.forEach(unit => {
+      const heroSystemGetter = this._storedContext?.systems?.heroSystem;
+      const heroDef = typeof heroSystemGetter === 'function' ? heroSystemGetter()?.getDefinition(unit.definitionId) : null;
+      if (!heroDef) return;
+      this.unitFactory.tryCreateGLBUnit(heroDef).then(res => {
+        if (!res) return;
+        const old = this.unitMeshes.get(unit.unitId);
+        if (!old || !old.parent || !unit.alive) return;
+        const orig = this.unitOriginalPos.get(unit.unitId);
+        res.object3d.position.copy(orig);
+        this.entitiesGroup.add(res.object3d);
+        this.entitiesGroup.remove(old);
+        if (old.material) old.material.dispose();
+        this.unitMeshes.set(unit.unitId, res.object3d);
+        this.unitMixers.set(unit.unitId, res.mixer);
+        this.unitActions.set(unit.unitId, res.actions);
+      });
+    });
+
+    logger.info(`BattleScene: Spawned 3D figurine meshes for ${heroUnits.length} heroes and ${enemyUnits.length} enemies.`);
   }
 
   _onTurnResolved({ actorId, targetId, crit }) {
@@ -318,8 +309,12 @@ export class BattleScene extends BaseScene {
     const targetMesh = this.unitMeshes.get(targetId);
     const origPos = this.unitOriginalPos.get(actorId);
 
-    // ── Smooth Lunge: sine arc out-and-back (no teleport snap) ──
-    if (actorMesh && targetMesh && origPos && !this._isLunging.has(actorId)) {
+    const actions = this.unitActions.get(actorId);
+    if (actions && actions.attack) {
+      actions.attack.reset();
+      actions.attack.setLoop(THREE.LoopOnce, 1);
+      actions.attack.play();
+    } else if (actorMesh && targetMesh && origPos && !this._isLunging.has(actorId)) {
       const dir = new THREE.Vector3().subVectors(targetMesh.position, origPos);
       dir.y = 0;
       const fullDist = dir.length();
@@ -330,7 +325,7 @@ export class BattleScene extends BaseScene {
         this._activeTweens.push(new TweenEntry(
           null,
           (t) => {
-            const k = Math.sin(Math.PI * t); // 0 → 1 → 0
+            const k = Math.sin(Math.PI * t);
             actorMesh.position.x = origPos.x + dir.x * lungeDist * k;
             actorMesh.position.z = origPos.z + dir.z * lungeDist * k;
           },
@@ -344,18 +339,16 @@ export class BattleScene extends BaseScene {
       }
     }
 
-    // ── Target Emissive Flash (unchanged) ──
-    if (targetMesh && targetMesh.material) {
-      const origColor = targetMesh.material.color.getHex();
-      targetMesh.material.color.setHex(crit ? FLASH_COLOR_CRIT : FLASH_COLOR_NORMAL);
-      this._activeTweens.push(new TweenEntry(
-        null, null, 0, 0, FLASH_DURATION_MS,
-        () => {
-          if (targetMesh && targetMesh.material) {
-            targetMesh.material.color.setHex(origColor);
-          }
+    if (targetMesh && targetMesh.material && targetMesh.material.emissive) {
+      const origEmissive = targetMesh.material.emissive.getHex();
+      targetMesh.material.emissive.setHex(crit ? FLASH_COLOR_CRIT : FLASH_COLOR_NORMAL);
+      targetMesh.material.emissiveIntensity = 0.6;
+      this._activeTweens.push(new TweenEntry(null, null, 0, 0, FLASH_DURATION_MS, () => {
+        if (targetMesh && targetMesh.material && targetMesh.material.emissive) {
+          targetMesh.material.emissive.setHex(origEmissive);
+          targetMesh.material.emissiveIntensity = 1;
         }
-      ));
+      }));
     }
   }
 
@@ -366,6 +359,12 @@ export class BattleScene extends BaseScene {
       mesh.visible = false;
       return;
     }
+
+    const actions = this.unitActions.get(unitId);
+    if (actions && actions.die) {
+      actions.die.reset(); actions.die.setLoop(THREE.LoopOnce, 1); actions.die.play();
+    }
+
     this._sinkingUnits.add(unitId);
     const startY = mesh.position.y;
     this._activeTweens.push(new TweenEntry(
@@ -381,13 +380,8 @@ export class BattleScene extends BaseScene {
     ));
   }
 
-  // ─── Update Loop (fixes BUG-018 signature) ────────────────────────────────
+  // ─── Update Loop ──────────────────────────────────────────────────────────
 
-  /**
-   * Per-frame update.
-   * @param {number} delta - Frame delta in seconds.
-   * @param {number} elapsed - Total elapsed time in seconds.
-   */
   onUpdate(delta, elapsed) {
     super.onUpdate(delta, elapsed);
     const dtMs = delta * 1000;
@@ -395,12 +389,12 @@ export class BattleScene extends BaseScene {
     if (this.moodDirector) this.moodDirector.update(dtMs);
     if (this.vfxManager) this.vfxManager.update(dtMs);
 
-    // ── Ambient: slow ash drift so arena never looks frozen ──
     if (this._ashMesh) {
       this._ashMesh.rotation.y += delta * 0.03;
     }
 
-    // ── Idle bob: alive units breathe (skips sinking units) ──
+    this.unitMixers.forEach(m => m.update(delta));
+
     if (!this.prefersReducedMotion) {
       for (const [unitId, mesh] of this.unitMeshes) {
         if (!mesh.visible || this._sinkingUnits.has(unitId)) continue;
@@ -411,7 +405,6 @@ export class BattleScene extends BaseScene {
       }
     }
 
-    // ── Process active tweens ──
     for (let i = this._activeTweens.length - 1; i >= 0; i--) {
       const tween = this._activeTweens[i];
       tween.update(dtMs);
@@ -421,10 +414,6 @@ export class BattleScene extends BaseScene {
 
   // ─── Camera Framing ───────────────────────────────────────────────────────
 
-  /**
-   * Returns camera framing for battle scene.
-   * This is the method called by SceneManager (not getRecommendedCameraConfig).
-   */
   getCameraFraming() {
     return {
       mode: CameraModes.BATTLE,
@@ -441,7 +430,6 @@ export class BattleScene extends BaseScene {
 
   clearUnitMeshes() {
     this.unitMeshes.forEach(mesh => {
-      // Don't dispose shared geometries
       if (mesh.material) {
         mesh.material.dispose();
       }
@@ -449,6 +437,8 @@ export class BattleScene extends BaseScene {
     });
     this.unitMeshes.clear();
     this.unitOriginalPos.clear();
+    this.unitMixers.clear();
+    this.unitActions.clear();
     this._unitPhase.clear();
     this._isLunging.clear();
     this._sinkingUnits.clear();
@@ -477,7 +467,7 @@ export class BattleScene extends BaseScene {
       if (obj.isLight && obj.visible && obj.intensity > 0) {
         lightsFound++;
       }
-      if (obj.isMesh && this.unitMeshes.has(obj.uuid) || this._isUnitMesh(obj)) {
+      if (obj.isMesh && (this.unitMeshes.has(obj.uuid) || this._isUnitMesh(obj))) {
         unitsFound++;
         const worldPos = new THREE.Vector3();
         obj.getWorldPosition(worldPos);
@@ -500,25 +490,6 @@ export class BattleScene extends BaseScene {
       this.root.add(this.lightsGroup);
       this.moodDirector.ensureLightsExist(this.lightsGroup);
     }
-
-    // Occlusion check
-    if (typeof document !== 'undefined') {
-      setTimeout(() => {
-        const centerX = window.innerWidth / 2;
-        const centerY = window.innerHeight / 2;
-        const topEl = document.elementFromPoint(centerX, centerY);
-        const canvas = document.querySelector('canvas');
-
-        if (canvas && topEl && topEl !== canvas && !topEl.closest('#ui-root')) {
-          logger.warn(
-            `BattleScene Viewport Occluded! Element under cursor is ` +
-            `<${topEl.tagName.toLowerCase()} class="${topEl.className}"> instead of canvas.`
-          );
-        } else {
-          logger.info('BattleScene Layer Isolation Check: Canvas is unoccluded at screen center.');
-        }
-      }, 100);
-    }
   }
 
   _isUnitMesh(obj) {
@@ -531,22 +502,12 @@ export class BattleScene extends BaseScene {
   // ─── Disposal ─────────────────────────────────────────────────────────────
 
   _disposeSharedAssets() {
-    if (this._heroGeo) {
-      this._heroGeo.dispose();
-      this._heroGeo = null;
+    this.unitFactory.dispose();
+    if (this._arenaPropsMesh) {
+      this._arenaPropsMesh.material.dispose();
+      this._arenaPropsMesh = null;
     }
-    if (this._enemyGeo) {
-      this._enemyGeo.dispose();
-      this._enemyGeo = null;
-    }
-    if (this._heroBaseMat) {
-      this._heroBaseMat.dispose();
-      this._heroBaseMat = null;
-    }
-    if (this._enemyBaseMat) {
-      this._enemyBaseMat.dispose();
-      this._enemyBaseMat = null;
-    }
+    ArenaBuilder.dispose();
     this._activeTweens.length = 0;
   }
 }
